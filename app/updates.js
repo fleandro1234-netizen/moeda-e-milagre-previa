@@ -1,0 +1,191 @@
+function pageControls(){
+ const close=page===13?'<button class="backX" aria-label="Voltar à página anterior" onclick="closeTools()">×</button>':''
+ const visible=[0,1,5,6,7,8,9,10,11,12,15].includes(page)
+ return '<div class="pageTools">'+(visible?btn(state.hide?'Mostrar':'Ocultar','state.hide=!state.hide;save();render()','',5):'')+close+'</div>'
+}
+function closeTools(){const [from,y]=previousView||[1,0];go(from);scrollTo(0,y)}
+function editBudget(){
+ form('Estimativas mensais',input('Renda prevista (R$)','budgetIncome',state.income)+input('Gastos sem parcelas cadastradas (R$)','budgetOut',state.out),()=>{state.income=val('budgetIncome');state.out=val('budgetOut')})
+}
+function initReserves(){
+ if(!state.reserves){
+   const names=['Poupança','CDB','LCI','Tesouro Direto','Ações','Criptomoedas']
+   state.reserves={pending:Math.round((state.res||0)*100),groups:names.map(name=>({name,cents:0}))}
+ }
+ updateReserveTotal()
+}
+function updateReserveTotal(){
+ const {pending,groups}=state.reserves
+ state.res=(pending+groups.reduce((total,g)=>total+g.cents,0))/100
+}
+function saveReserves(){updateReserveTotal();go(9)}
+function reservesPage(){
+ const {groups,pending}=state.reserves
+ const target=round(3*state.out)
+ const pendingBox=pending?'<div class="info">'+row('A classificar',money(pending/100))+
+ '<p>Este valor já faz parte do total. Distribua o saldo entre as categorias.</p>'+(groups.length?btn('Distribuir saldo','allocateReserve()','wide dark'):'')+small('Corrigir saldo a classificar','editReserve(-1)')+'</div>':''
+ const overview=card(tag('Total em reservas')+'<p class="summary">'+money(state.res)+'</p>'+
+ (groups.length?btn('Registrar reserva','editReserve()','gold wide',6):'')+pendingBox)
+ const reference=target?card(head('Meta de reserva')+'<small>Referência de três meses das despesas previstas.</small>'+row('Objetivo',money(target))+
+ (state.hide?'':'<progress value="'+Math.min(target,state.res)+'" max="'+target+'"></progress>')+row('Falta',money(Math.max(0,target-state.res)))):''
+ const lines=groups.map((g,i)=>{
+   const pct=state.res?100*g.cents/(state.res*100):0
+   return '<div class="reserveItem"><button class="reserveLine" onclick="editReserve('+i+')"><span class="row"><span>'+esc(g.name)+'</span><strong>'+money(g.cents/100)+' ›</strong></span>'+
+    (state.hide||!g.cents?'':'<span class="reserveTrack"><span style="width:'+pct+'%"></span></span>')+'</button><button class="link reserveDelete" aria-label="Excluir categoria '+esc(g.name)+'" onclick="removeReserveCategory('+i+')">Excluir</button></div>'
+ }).join('')
+ return '<div class="grid"><div>'+overview+reference+'</div>'+card(head('Reservas por categoria')+('<small>'+(groups.length?'Toque em uma categoria para atualizar o saldo.':'Crie uma categoria para registrar sua reserva.')+'</small>')+btn('Incluir categoria','newReserveCategory()','wide dark',6)+lines)+'</div>'
+}
+function newReserveCategory(){
+ modal('Nova categoria de reserva','<form>'+field('Nome da categoria','reserveName')+input('Saldo inicial (R$)','initialReserve',0)+'<p id="reserveError" role="alert"></p>'+gold('Salvar categoria','')+'</form>')
+ $('dialog form').onsubmit=e=>{
+   e.preventDefault()
+   const name=str('reserveName').replace(/\s+/g,' '),groups=state.reserves.groups
+   const key=n=>merchant(n).replace(/\s/g,'')
+   if(!name||key(name)===key('A classificar')||groups.some(g=>key(g.name)===key(name)))return $('#reserveError').textContent='Escolha outro nome para a categoria.'
+   groups.push({name,cents:Math.round(val('initialReserve')*100),custom:true})
+   saveReserves()
+ }
+}
+function editReserve(index=0){
+ if(index!==-1&&!state.reserves.groups.length)return newReserveCategory()
+ const {groups,pending}=state.reserves,prior=index===-1
+ const categoryField=prior?'':sel('Categoria','reserveCategory',opts(groups.map(g=>g.name),groups[index].name))
+ modal(prior?'Corrigir saldo a classificar':'Registrar reserva','<form>'+categoryField+
+ input('Saldo atual (R$)','reserveNow',(prior?pending:groups[index].cents)/100)+
+ '<small>Informe o saldo total '+(prior?'que ainda falta classificar':'desta categoria')+'. O novo valor substitui o anterior.</small><p></p>'+gold('Salvar saldo','')+'</form><div id="customReserve"></div>')
+ const select=$('#reserveCategory')
+ function change(){
+   index=select.selectedIndex
+   $('#reserveNow').value=groups[index].cents/100
+   $('#customReserve').innerHTML=small('Excluir categoria','removeReserveCategory('+index+')')
+ }
+ if(select){select.onchange=change;change()}
+ $('dialog form').onsubmit=e=>{
+   e.preventDefault()
+   const cents=Math.round(val('reserveNow')*100)
+   if(prior)state.reserves.pending=cents
+   else groups[index].cents=cents
+   saveReserves()
+ }
+}
+function removeReserveCategory(i,confirmed=false){
+ const {groups}=state.reserves,g=groups[i]
+ if(!g)return
+ if(!confirmed){
+   const note=g.cents?'<p>O saldo de <b>'+money(g.cents/100)+'</b> vai para <b>A classificar</b>. O total das suas reservas continua igual.</p>':'<p>Esta categoria está sem saldo.</p>'
+   return modal('Excluir categoria?',head(esc(g.name))+note+actions(btn('Cancelar','dialog.close()'),btn('Excluir categoria','removeReserveCategory('+i+',true)','dark')))
+ }
+ state.reserves.pending+=g.cents
+ groups.splice(i,1)
+ saveReserves()
+}
+function allocateReserve(){
+ const {groups,pending}=state.reserves
+ if(!groups.length)return newReserveCategory()
+ modal('Distribuir saldo',row('A classificar',money(pending/100))+'<form>'+sel('Categoria','reserveDest',opts(groups.map(g=>g.name)))+
+ input('Valor a distribuir (R$)','reservePart',pending/100,.01)+'<p id="reserveError" role="alert"></p>'+gold('Transferir para a categoria','')+'</form>')
+ $('dialog form').onsubmit=e=>{
+   e.preventDefault()
+   const cents=Math.round(val('reservePart')*100)
+   if(cents>pending)return $('#reserveError').textContent='O valor ultrapassa o saldo a classificar.'
+   groups[$('#reserveDest').selectedIndex].cents+=cents
+   state.reserves.pending-=cents
+   saveReserves()
+ }
+}
+const sep=' › ',rootOf=s=>s.split(sep)[0],roots=()=>allCats().filter(s=>!s.includes(sep)),childrenOf=p=>allCats().filter(s=>s.startsWith(p+sep))
+function inCategory(value,filter){return !filter||value===filter||value?.startsWith(filter+sep)}
+function upgradeLabels(){
+ if(state.labels75)return
+ for(let [i,s] of state.labels[5].entries()){
+   if(!s.includes(sep))continue
+   let n=s.replaceAll(sep,' – ')
+   while(state.labels[5].includes(n))n+=' (receita)'
+   renameLabel(5,s,n);state.labels[5][i]=n
+ }
+ for(let s of [...allCats()])if(!allCats().includes(rootOf(s)))allCats().push(rootOf(s))
+ if(!personal&&roots().includes('Mercado')){
+   let example=state.items.find(x=>x[0]==='Mercado'&&x[1]===860&&x[4]==='Mercado'&&!meta(x).parts)
+   if(example){
+     let sub='Mercado › Sabão em pó'
+     if(!allCats().includes(sub))allCats().push(sub)
+     meta(example).parts=[[sub,32.90],['Mercado',827.10]]
+   }
+ }
+ state.labels75=true
+}
+function manage(){
+ const k=labelKind,list=state.labels[k]
+ const tabs=actions(...[6,5].map(n=>btn(n===6?'Despesas':'Receitas','labelKind='+n+';go(13)',k===n?'dark':'')))
+ function line(s,child=false){
+   let i=list.indexOf(s)
+   return '<div class="row line '+(child?'childLabel':'')+'"><span>'+esc(child?s.split(sep).at(-1):s)+'</span>'+actions(small('Editar','labelEdit('+i+')'),small('Excluir','labelDelete('+i+')'))+'</div>'
+ }
+ return card(tabs+'<p id="labelStatus" role="status" hidden></p><div class="categoryActions">'+btn('Nova categoria','labelEdit(-1)','dark',6)+(k===6?btn('Nova subcategoria','labelEdit(-1,true)','dark',6):'')+'</div>'+
+ (k===6?'<p>Use subcategorias para detalhar os gastos de uma mesma categoria.</p>'+roots().map(s=>line(s)+childrenOf(s).map(t=>line(t,true)).join('')).join(''):list.map(s=>line(s)).join('')))
+}
+function labelEdit(i,sub=false){
+ const k=labelKind,list=state.labels[k],old=list[i],child=k===6&&(sub||old?.includes(sep))
+ const type=child?'subcategoria':'categoria'
+ const p=child?sel('Categoria principal','parent',opts(roots(),old?rootOf(old):roots().includes('Mercado')?'Mercado':roots()[0])):''
+ modal((i<0?'Nova ':'Editar ')+type,'<form>'+p+field('Nome da '+type,'lab',old?.split(sep).at(-1)||'')+'<p id="labelError" role="alert"></p>'+btn('Salvar','','dark wide')+'</form>')
+ $('dialog form').onsubmit=e=>{
+   e.preventDefault()
+   const raw=str('lab'),n=(child?str('parent')+sep:'')+raw
+   if(!raw||raw.includes('›')||raw==='+'||list.some((s,j)=>j!==i&&s.toLocaleLowerCase()===n.toLocaleLowerCase())){$('#labelError').textContent='Escolha outro nome, sem duplicar categorias nem usar › ou +.';return}
+   if(i<0)list.push(n)
+   else if(old!==n)list.forEach((s,j)=>{if(s===old||s.startsWith(old+sep)){list[j]=n+s.slice(old.length);renameLabel(k,s,list[j])}})
+   go(13)
+ }
+}
+function expenseFilters(){
+ const parent=rootOf(category)
+ const subs=parent?childrenOf(parent):allCats().filter(x=>x.includes(sep))
+ return sel('Categoria','catFilter',opt('','Todas',parent)+opts(roots(),parent),'changeParent()')+
+ sel('Subcategoria','subFilter',opt('','Todas','')+subs.map(s=>opt(s,parent?s.split(sep).at(-1):s,category)).join(''),'changeChild()')
+}
+function refreshFilters(){$('#catFilter').parentElement.remove();$('#subFilter').parentElement.remove();$('#period').closest('.filters').insertAdjacentHTML('beforeend',expenseFilters())}
+function changeParent(){category=str('catFilter');refreshFilters();report()}
+function changeChild(){category=str('subFilter')||str('catFilter');refreshFilters();report()}
+
+let learnTab=0
+const catalog=()=>state.catalog??=[]
+const courseExample={title:'Finanças à luz da Bíblia',description:'Organize as contas, entenda suas dívidas e monte seu primeiro plano financeiro com exemplos do cotidiano.',price:97,program:'O que você tem em casa?\nPara onde vai cada real?\nQuando o salário já chega comprometido\nSeu primeiro plano financeiro',url:''}
+function learn(){
+ const tabs='<div class="studyTabs">'+['Cursos','Aulas gratuitas'].map((s,i)=>btn(s,'learnTab='+i+';go(3)',learnTab===i?'gold':'')).join('')+'</div>'
+ if(learnTab)return tabs+freeLessons()
+ const list=catalog().length?catalog():[courseExample]
+ return tabs+'<div class="grid">'+list.map((t,i)=>card((i===0?art:'')+tag(!catalog().length?'Prévia · curso ilustrativo':t.url?'Inscrições abertas':'Em breve')+head(esc(t.title))+'<p>'+esc(t.description)+'</p><details><summary>Ver programa</summary><ol>'+t.program.split('\n').filter(v=>v.trim()).map(v=>'<li>'+esc(v)+'</li>').join('')+'</ol></details><div class="saleRow"><b>'+t.price.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+'</b>'+(t.url&&safeSale(t.url)?'<a rel="noopener noreferrer" target="_blank" class="saleLink" href="'+esc(t.url)+'">Comprar curso ↗</a>':btn('Ver aula gratuita','learnTab=1;go(3)','dark'))+'</div>')).join('')+'</div>'
+}
+function safeSale(url){try{let u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password}catch{return false}}
+function courseAdmin(){
+ modal('Gerenciar cursos','<p>Monte a prévia de Aprender nesta conta. Para vender, informe o link da plataforma que recebe o pagamento e entrega as aulas.</p>'+wide('Cadastrar curso','courseForm()')+
+ catalog().map((t,i)=>'<div class="line"><b>'+esc(t.title)+'</b>'+actions(small('Editar','courseForm('+i+')'),small('Excluir','removeCourse('+i+')'))+'</div>').join('')+
+ '<details><summary>Importar ou exportar catálogo</summary><p>Use o modelo JSON. A importação adiciona os cursos à lista atual.</p>'+btn(catalog().length?'Exportar catálogo':'Baixar modelo','exportCatalog()','wide')+'<label>Carregar catálogo (.json)<input type="file" accept=".json" onchange="importCatalog(this.files[0])"></label><p id="importError" role="alert"></p></details>'+small('Ver prévia em Aprender','learnTab=0;go(3)'))
+}
+function courseForm(i=-1){
+ const t=catalog()[i]||{title:'',description:'',price:'',program:'',url:''}
+ modal(i<0?'Novo curso':'Editar curso','<form>'+field('Título','titleCourse',t.title)+
+ '<label>Descrição<textarea id="descriptionCourse" required maxlength="600">'+esc(t.description)+'</textarea></label>'+
+ '<label>Programa · uma aula por linha<textarea id="programCourse" required maxlength="3000">'+esc(t.program)+'</textarea></label>'+input('Preço em reais','priceCourse',t.price,.01)+
+ '<label>Link de venda (opcional)<input type="url" id="saleUrl" maxlength="1000" placeholder="https://" value="'+esc(t.url)+'"></label><p id="saleError" role="alert"></p>'+wide('Salvar curso','')+'</form>')
+ $('dialog form').onsubmit=e=>{e.preventDefault()
+ const data={title:str('titleCourse'),description:str('descriptionCourse'),program:str('programCourse'),price:val('priceCourse'),url:str('saleUrl')}
+ if(!validCourse(data)){$('#saleError').textContent='Preencha os campos e use um link HTTPS ou deixe o link vazio.';return}
+ if(i<0)catalog().push(data);else catalog()[i]=data
+ save();courseAdmin()}
+}
+function removeCourse(i){if(confirm('Excluir este curso da prévia?')){catalog().splice(i,1);save();courseAdmin()}}
+function validCourse(t){return t&&['title','description','program'].every((k,i)=>typeof t[k]==='string'&&t[k].trim()&&t[k].length<=[36,600,3000][i])&&Number.isFinite(t.price)&&t.price>0&&t.price<=9999999&&typeof t.url==='string'&&t.url.length<=1000&&(!t.url||safeSale(t.url))}
+function exportCatalog(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(catalog().length?catalog():[courseExample],null,2)],{type:'application/json'}));a.download='cursos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+async function importCatalog(file){
+ if(!file)return
+ try{
+ if(file.size>300000)throw Error()
+ const list=JSON.parse(await file.text())
+ if(!Array.isArray(list)||!list.length||!list.every(validCourse))throw Error()
+ catalog().push(...list);save();courseAdmin()
+ }catch{if($('#importError'))$('#importError').textContent='Confira o modelo e o limite de 300 KB.'}
+}

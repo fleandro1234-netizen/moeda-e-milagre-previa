@@ -1,0 +1,625 @@
+{
+ "name": "Ana",
+ "items": [
+  [
+   "Salário CLT",
+   4000,
+   5,
+   "2026-10-05",
+   "Salário CLT",
+   null,
+   null,
+   null,
+   {
+    "id": "my4iva080l6z9j2a"
+   }
+  ],
+  [
+   "Salário CLT",
+   4200,
+   5,
+   "2026-11-05",
+   "Salário CLT",
+   null,
+   null,
+   null,
+   {
+    "id": "my4iva4n2n1nazw5"
+   }
+  ],
+  [
+   "Salário CLT",
+   4200,
+   5,
+   "2026-12-04",
+   "Salário CLT",
+   null,
+   null,
+   null,
+   {
+    "id": "my4iva95grvm1zrc"
+   }
+  ],
+  [
+   "Renda extra",
+   350,
+   5,
+   "2026-12-12",
+   "Renda extra",
+   null,
+   null,
+   null,
+   {
+    "id": "my4ivadhij97jfwb"
+   }
+  ],
+  [
+   "Mercado",
+   580,
+   6,
+   "2026-11-09",
+   "Mercado",
+   "Pix",
+   null,
+   null,
+   {
+    "id": "my4ivahvatlfp0fo"
+   }
+  ],
+  [
+   "Moradia",
+   1300,
+   6,
+   "2026-11-10",
+   "Moradia",
+   "Boleto",
+   null,
+   null,
+   {
+    "id": "my4ivam8t80zon3i"
+   }
+  ],
+  [
+   "Moradia",
+   1310,
+   6,
+   "2026-12-10",
+   "Moradia",
+   "Boleto",
+   null,
+   null,
+   {
+    "id": "my4ivaqkks6vknmn"
+   }
+  ],
+  [
+   "Transporte",
+   180,
+   6,
+   "2026-12-15",
+   "Transporte",
+   "Débito",
+   null,
+   null,
+   {
+    "id": "my4ivauw8hj4k4jl"
+   }
+  ],
+  [
+   "Restaurantes",
+   95,
+   6,
+   "2026-12-20",
+   "Restaurantes",
+   "Cartão de crédito",
+   null,
+   "Cartão de crédito",
+   {
+    "id": "my4ivaza53wm9a8b"
+   }
+  ],
+  [
+   "Lazer",
+   60,
+   6,
+   "2026-12-22",
+   "Lazer",
+   "Pix",
+   null,
+   null,
+   {
+    "id": "my4ivb3mmlv5gz1o"
+   }
+  ],
+  [
+   "Mercado",
+   620,
+   6,
+   "2026-12-08",
+   "Mercado",
+   "Pix",
+   null,
+   null,
+   {
+    "id": "my4ivbcc2oecr77f",
+    "parts": [
+     [
+      "Mercado › sabão",
+      35
+     ],
+     [
+      "Mercado › carnes",
+      150
+     ],
+     [
+      "Mercado",
+      435
+     ]
+    ]
+   }
+  ],
+  [
+   "Mercado",
+   500,
+   6,
+   "2026-12-20",
+   "Mercado",
+   "Pix",
+   null,
+   null,
+   {
+    "id": "c0mplet0a1",
+    "parts": [
+     [
+      "Mercado › sabão",
+      35
+     ],
+     [
+      "Mercado › carnes",
+      150
+     ],
+     [
+      "Mercado",
+      315
+     ]
+    ]
+   }
+  ],
+  [
+   "Salário CLT",
+   3000,
+   5,
+   "2026-12-21",
+   "Salário CLT",
+   null,
+   null,
+   null,
+   {
+    "id": "c0mplet0b1",
+    "payBatch": "[\"2026-12-21\",300000,270000]",
+    "payGroup": "c0mplet0g1"
+   }
+  ],
+  [
+   "INSS",
+   300,
+   6,
+   "2026-12-21",
+   "Previdência social",
+   "Desconto em folha",
+   null,
+   null,
+   {
+    "id": "c0mplet0b2",
+    "payGroup": "c0mplet0g1",
+    "linked": false
+   }
+  ],
+  [
+   "Empréstimo · 1/4",
+   200,
+   6,
+   "2026-12-20",
+   "Dívidas",
+   "Pix",
+   "1-0",
+   null,
+   {
+    "id": "c0mplet0d1",
+    "linked": true
+   }
+  ],
+  [
+   "Farmácia",
+   120,
+   6,
+   "2026-12-10",
+   "Saúde",
+   "Cartão de crédito",
+   null,
+   "Cartão azul",
+   {
+    "id": "c0mplet0c1",
+    "bill": "f0001",
+    "manual": true
+   }
+  ],
+  [
+   "Loja · 2/3",
+   90,
+   6,
+   "2026-12-11",
+   "Roupa",
+   "Cartão de crédito",
+   null,
+   "Cartão azul",
+   {
+    "id": "c0mplet0c2",
+    "bill": "f0001",
+    "part": 2,
+    "count": 3,
+    "planId": 2,
+    "originalDescription": "LOJA EXEMPLO"
+   }
+  ]
+ ],
+ "plans": [
+  {
+   "n": "Empréstimo",
+   "p": 200,
+   "count": 4,
+   "date": "2026-12-28",
+   "cat": "Dívidas",
+   "id": 1
+  },
+  {
+   "id": 2,
+   "n": "Loja",
+   "p": 90,
+   "count": 3,
+   "date": "2026-11-11",
+   "cat": "Roupa",
+   "card": "Cartão azul",
+   "bill": "f0001",
+   "anchor": "2026-12-25",
+   "firstPart": 1,
+   "totalParts": 3
+  }
+ ],
+ "cards": [
+  {
+   "n": "Cartão azul",
+   "id": "c4rt40a1",
+   "close": 18,
+   "due": 25,
+   "archived": false,
+   "sample": false
+  }
+ ],
+ "bills": [
+  {
+   "id": "f0000",
+   "card": "Cartão azul",
+   "date": "2026-11-25",
+   "total": 300,
+   "paid": 100,
+   "mode": "Pagamento parcial"
+  },
+  {
+   "id": "f0001",
+   "card": "Cartão azul",
+   "date": "2026-12-25",
+   "total": 410,
+   "paid": 0,
+   "mode": "Em aberto",
+   "prior": "f0000",
+   "carriedAmount": 200,
+   "fromPDF": false,
+   "adjustments": {
+    "other": 0,
+    "previous": 200
+   }
+  }
+ ],
+ "labels": {
+  "5": [
+   "Saldo mês anterior",
+   "Salário CLT",
+   "Pró-labore",
+   "Distribuição de lucros",
+   "Prestação de serviços",
+   "Comissões",
+   "Vendas",
+   "Aluguéis",
+   "Investimentos",
+   "Aposentadoria e benefícios",
+   "Renda extra",
+   "Outras receitas"
+  ],
+  "6": [
+   "Saldo mês anterior",
+   "Roupa",
+   "Sapato",
+   "Mercado",
+   "Moradia",
+   "Transporte",
+   "Saúde",
+   "Contas da casa",
+   "Educação",
+   "Lazer",
+   "Restaurantes",
+   "Beleza",
+   "Generosidade",
+   "Dívidas",
+   "Outros",
+   "Assinaturas",
+   "Encargos do cartão",
+   "Mercado › sabão",
+   "Mercado › carnes",
+   "Previdência social"
+  ]
+ },
+ "journey": {
+  "course": 0,
+  "done": [
+   0,
+   1
+  ],
+  "awards": [
+   {
+    "course": 0,
+    "date": "2026-12-26"
+   }
+  ],
+  "notes": {
+   "0": "Atividade 1 registrada",
+   "1": "Atividade 2 registrada"
+  },
+  "drafts": {
+   "2": "Rascunho da terceira atividade"
+  }
+ },
+ "reserves": {
+  "pending": 0,
+  "groups": [
+   {
+    "name": "Poupança",
+    "cents": 80000
+   },
+   {
+    "name": "CDB",
+    "cents": 150000
+   },
+   {
+    "name": "LCI",
+    "cents": 0
+   },
+   {
+    "name": "Tesouro Direto",
+    "cents": 0
+   },
+   {
+    "name": "Ações",
+    "cents": 0
+   },
+   {
+    "name": "Criptomoedas",
+    "cents": 0
+   },
+   {
+    "name": "Reserva da casa",
+    "cents": 10000,
+    "custom": true
+   }
+  ]
+ },
+ "debts": [
+  [
+   "Empréstimo",
+   3200,
+   0.032,
+   420
+  ]
+ ],
+ "goal": 1000,
+ "saved": 350,
+ "res": 2300,
+ "income": 4500,
+ "out": 3000,
+ "day": 0,
+ "focus": 0,
+ "extra": 0,
+ "paid": 0,
+ "has": 1,
+ "schema": 1,
+ "counter": 3,
+ "rules": {
+  "@farmacia exemplo": "Saúde"
+ },
+ "legacy": [
+  {
+   "n": "Financiamento antigo",
+   "v": 1500,
+   "p": 150
+  }
+ ],
+ "labels75": true,
+ "previousMonthLabels": true,
+ "sources": [
+  "CLT"
+ ],
+ "bin": [
+  {
+   "at": 1798295768987,
+   "title": "Beleza",
+   "changes": [
+    {
+     "k": "items",
+     "a": [
+      "Beleza",
+      40,
+      6,
+      "2026-12-23",
+      "Beleza",
+      "Pix",
+      null,
+      null,
+      {
+       "id": "my4ivb80jtcn69w7"
+      }
+     ],
+     "b": null
+    }
+   ]
+  },
+  {
+   "at": 1798295768987,
+   "title": "Curso antigo",
+   "changes": [
+    {
+     "k": "plans",
+     "a": {
+      "id": 3,
+      "n": "Curso antigo",
+      "p": 180,
+      "count": 5,
+      "date": "2026-10-10",
+      "cat": "Educação"
+     },
+     "b": null
+    }
+   ]
+  },
+  {
+   "at": 1798295768987,
+   "title": "Cartão verde",
+   "changes": [
+    {
+     "k": "cards",
+     "a": {
+      "n": "Cartão verde",
+      "id": "c4rt40b2",
+      "close": 5,
+      "due": 12,
+      "archived": false,
+      "sample": false
+     },
+     "b": null
+    }
+   ]
+  },
+  {
+   "at": 1798295768987,
+   "title": "Fatura · Cartão azul",
+   "changes": [
+    {
+     "k": "bills",
+     "a": {
+      "id": "f0002",
+      "card": "Cartão azul",
+      "date": "2026-10-25",
+      "total": 80,
+      "paid": 80,
+      "mode": "Pagamento integral"
+     },
+     "b": null
+    }
+   ]
+  },
+  {
+   "at": 1798295768987,
+   "title": "Farmácia",
+   "changes": [
+    {
+     "k": "items",
+     "a": [
+      "Farmácia",
+      100,
+      6,
+      "2026-12-10",
+      "Saúde",
+      "Cartão de crédito",
+      null,
+      "Cartão azul",
+      {
+       "id": "c0mplet0c1",
+       "bill": "f0001",
+       "manual": true
+      }
+     ],
+     "b": [
+      "Farmácia",
+      120,
+      6,
+      "2026-12-10",
+      "Saúde",
+      "Cartão de crédito",
+      null,
+      "Cartão azul",
+      {
+       "id": "c0mplet0c1",
+       "bill": "f0001",
+       "manual": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "at": 1798295768987,
+   "title": "Mercado",
+   "changes": [
+    {
+     "k": "items",
+     "a": [
+      "Mercado",
+      60,
+      6,
+      "2026-12-02",
+      "Mercado",
+      "Dinheiro",
+      null,
+      null,
+      {
+       "id": "c0mplet0e1",
+       "parts": [
+        [
+         "Mercado › sabão",
+         10
+        ],
+        [
+         "Mercado",
+         50
+        ]
+       ]
+      }
+     ],
+     "b": null
+    }
+   ]
+  }
+ ],
+ "ignored": [],
+ "goalName": "Viagem em família",
+ "catalog": [
+  {
+   "title": "Finanças do casal",
+   "description": "Curso de exemplo para a captura das telas.",
+   "program": "Aula 1: conversar\nAula 2: combinar",
+   "price": 97,
+   "url": "https://homologacao.exemplo.test/casal"
+  },
+  {
+   "title": "Orçamento da casa",
+   "description": "Curso de exemplo para a captura das telas.",
+   "program": "Aula 1: anotar\nAula 2: separar\nAula 3: revisar",
+   "price": 49.9,
+   "url": ""
+  }
+ ],
+ "categoryMoves": {
+  "6": {
+   "@Lazer": "Restaurantes"
+  }
+ }
+}

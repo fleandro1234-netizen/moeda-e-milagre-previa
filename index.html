@@ -1,0 +1,105 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Prévia · Moeda e Milagre</title>
+<style>
+/* cores, letras e cantos da tela de entrada recebida no pacote 7.29.1 */
+*{box-sizing:border-box}body{margin:0;background:#0b1829;color:#122235;font:16px/1.5 system-ui}
+main{width:min(92%,640px);margin:auto;padding:32px 0;text-align:center}
+.logo{width:100px;height:auto;border-radius:20px}
+h1{font:700 34px Georgia;color:#fff3da;margin:14px 0 22px}
+article{background:#faf5e8;border-radius:20px;padding:26px;text-align:left}
+article+article{margin-top:16px}
+h2{font:700 21px Georgia;color:#122235;margin:0 0 14px}
+h3{font:700 17px Georgia;color:#122235;margin:30px 0 6px}
+h3.first{margin-top:18px}
+p{margin:0 0 12px}
+a{color:#162b43}
+a.go{display:block;width:100%;padding:13px;border:1px solid #bec8ce;border-radius:12px;background:#162b43;color:#fff3da;font-weight:bold;text-align:center;text-decoration:none;margin-top:18px}
+.more{margin:14px 0 0;text-align:center}
+.users{margin:0}
+.users dt{margin-top:10px}
+.users dd{margin:0;font:700 16px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.note{background:#e6f0fa;border-radius:12px;padding:12px;margin:18px 0 12px}
+.pair,.shots{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0 0}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border:1px solid #bec8ce;border-radius:12px}
+figcaption{font-size:14px;margin-top:6px;text-align:center}
+details{margin-top:12px}
+summary{cursor:pointer;color:#162b43;text-decoration:underline}
+details p{margin:10px 0 0}
+pre{margin:10px 0 0;padding:12px;background:#fff;border:1px solid #bec8ce;border-radius:12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:14px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+footer{color:#fff3da;font-size:14px;margin-top:18px}
+@media (min-width:560px){.shots{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main><img class="logo" src="app/identidade.jpeg" alt="" width="100" height="15"><h1>Moeda e Milagre</h1>
+
+<article><h2>Prévia do aplicativo</h2>
+<p>Esta página é uma prévia do aplicativo, para você abrir e conferir. As telas são as do pacote 7.29.1, enviado junto com o Manual de Telas 7.29, já com cinco consertos, um ajuste no botão “Sair” e a tela nova para entrar com e-mail e senha.</p>
+<h3 class="first">Como entrar</h3>
+<p>Toque em “Abrir o aplicativo” e digite o e-mail e a senha de um dos dois usuários de exemplo.</p>
+<dl class="users"><dt>Ana, que já tem lançamentos de exemplo</dt><dd>ana@exemplo.test</dd><dt>Marcos, conta nova, para ver o primeiro acesso</dt><dd>marcos@exemplo.test</dd><dt>Senha dos dois</dt><dd>previa2026</dd></dl>
+<a class="go" href="app/">Abrir o aplicativo</a>
+<p class="more"><a href="app/login.html?recomecar=1">Apagar tudo e começar de novo</a><br>Apaga na hora o que foi digitado nos dois usuários.</p>
+<p class="note">Ana e Marcos são pessoas inventadas. Qualquer pessoa com o endereço desta página consegue entrar com essa senha: ela não protege nada. O que você digitar fica guardado só neste aparelho e não é enviado a ninguém. Dentro do aplicativo aparece a frase “Salvamento no servidor”; nesta prévia ela não vale. Mesmo assim, use só valores inventados.</p>
+<p>As páginas de conta (criar conta, recuperar a senha e Minha conta) ainda não funcionam nesta prévia. Elas passam a funcionar quando o aplicativo for para o endereço definitivo; por enquanto, veja as imagens mais abaixo.</p>
+</article>
+
+<article id="consertos"><h2>O que foi consertado nas telas</h2>
+<p>Testamos as telas como chegaram, seguindo os testes do manual, e apareceram cinco defeitos. Cada um foi consertado com uma mudança pequena. Fora o que esta página descreve (os cinco consertos, o botão “Sair”, a tela para entrar e as páginas novas de conta), os textos, as cores e as posições das telas continuam iguais.</p>
+
+<h3>1. Lançamento repetido nunca era salvo</h3>
+<p>Ao registrar um lançamento igual a outro do mesmo dia (uma receita, por exemplo), o aplicativo avisava “Já existe um lançamento parecido” e não salvava, mesmo que a pessoa tocasse de novo em “Confirmar e salvar”.</p>
+<p>Agora, no segundo toque, o lançamento é salvo.</p>
+<div class="pair"><figure><a href="img/1-antes.jpg"><img src="img/1-antes.jpg" alt="O aviso de lançamento parecido continua na tela depois do segundo toque em Confirmar e salvar" width="375" height="812" loading="lazy"></a><figcaption>Antes</figcaption></figure><figure><a href="img/1-depois.jpg"><img src="img/1-depois.jpg" alt="A receita repetida aparece salva no histórico" width="375" height="812" loading="lazy"></a><figcaption>Depois</figcaption></figure></div>
+<details><summary>Detalhe para quem programa</summary>
+<p>Arquivo <code>frontend/money.js</code>, linha 259. A chave que lembra o aviso deixou de incluir o identificador interno, que muda a cada tentativa.</p>
+<pre>antes:   let key=JSON.stringify(item)
+depois:  let key=JSON.stringify(item.slice(0,8))</pre></details>
+
+<h3>2. Dois botões que deviam sumir continuavam à vista</h3>
+<p>Ao dividir uma compra e acionar “+ Nova subcategoria”, o botão continuava na tela junto com o campo do nome. O mesmo acontecia com o botão “Tentar de novo”, que aparecia no aviso de alteração feita em outra aba, onde ele não adianta.</p>
+<p>Agora os dois somem quando devem. As imagens mostram o primeiro caso.</p>
+<div class="pair"><figure><a href="img/2-antes.jpg"><img src="img/2-antes.jpg" alt="O botão de nova subcategoria continua na tela ao lado do campo do nome" width="375" height="812" loading="lazy"></a><figcaption>Antes</figcaption></figure><figure><a href="img/2-depois.jpg"><img src="img/2-depois.jpg" alt="Só o campo do nome aparece; o botão sumiu" width="375" height="812" loading="lazy"></a><figcaption>Depois</figcaption></figure></div>
+<details><summary>Detalhe para quem programa</summary>
+<p>Arquivo <code>frontend/theme.css</code>, linha 125. Os botões entraram na regra que já escondia outros elementos marcados como escondidos.</p>
+<pre>antes:   dialog label[hidden],#billName[hidden],#openingHint[hidden]{display:none}
+depois:  dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{display:none}</pre></details>
+
+<h3>3. Campos de data e de mês passavam da borda no iPhone</h3>
+<p>No Safari do iPhone, os campos de data e de mês ficavam mais largos que os outros e eram cortados à direita.</p>
+<p>Agora ficam na largura dos outros campos, e o calendário do aparelho continua abrindo. Nos outros navegadores nada muda.</p>
+<div class="pair"><figure><a href="img/3-antes.jpg"><img src="img/3-antes.jpg" alt="No iPhone, o campo Mês passa da borda direita do cartão" width="420" height="300" loading="lazy"></a><figcaption>Antes</figcaption></figure><figure><a href="img/3-depois.jpg"><img src="img/3-depois.jpg" alt="No iPhone, o campo Mês fica dentro do cartão" width="420" height="300" loading="lazy"></a><figcaption>Depois</figcaption></figure></div>
+<details><summary>Detalhe para quem programa</summary>
+<p>Arquivo <code>frontend/theme.css</code>, uma linha nova no fim, que vale só no iPhone e no iPad. Medido em 7 dos 8 campos de data e de mês; faltou abrir “Mês da fatura”, que usa a mesma regra.</p>
+<pre>@supports (-webkit-touch-callout:none){input[type=date],input[type=month]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{min-height:1.5em}}</pre></details>
+
+<h3>4. “Desfazer divisão” não desfazia</h3>
+<p>Em Minhas despesas, ao acionar “Desfazer divisão” numa compra já dividida, nada acontecia.</p>
+<p>Agora a divisão é desfeita: a janela fecha e a compra volta a aparecer inteira na lista.</p>
+<div class="pair"><figure><a href="img/4-antes.jpg"><img src="img/4-antes.jpg" alt="A janela Dividir despesa continua aberta, com a compra do Mercado ainda dividida, depois de acionar Desfazer divisão" width="375" height="812" loading="lazy"></a><figcaption>Antes</figcaption></figure><figure><a href="img/4-depois.jpg"><img src="img/4-depois.jpg" alt="A janela fechou e a compra do Mercado, de R$ 620,00, aparece inteira na lista, sem subcategorias" width="375" height="812" loading="lazy"></a><figcaption>Depois</figcaption></figure></div>
+<details><summary>Detalhe para quem programa</summary>
+<p>Arquivo <code>frontend/money.js</code>, linha 141. A ação do botão tinha aspas duplas dentro de um atributo também fechado por aspas duplas, e o navegador não executava nada.</p>
+<pre>antes:   'delete state.items['+i+'][8].parts;category="";go(page)'
+depois:  'delete state.items['+i+'][8].parts;category=\'\';go(page)'</pre></details>
+
+<h3>5. “Excluir meta” não excluía</h3>
+<p>Em Meus sonhos, ao confirmar “Excluir meta”, a janela continuava aberta e a meta continuava lá.</p>
+<p>Agora a meta é excluída.</p>
+<div class="pair"><figure><a href="img/5-antes.jpg"><img src="img/5-antes.jpg" alt="A janela de excluir meta continua aberta depois de confirmar" width="375" height="812" loading="lazy"></a><figcaption>Antes</figcaption></figure><figure><a href="img/5-depois.jpg"><img src="img/5-depois.jpg" alt="A meta não aparece mais em Meus sonhos" width="375" height="812" loading="lazy"></a><figcaption>Depois</figcaption></figure></div>
+<details><summary>Detalhe para quem programa</summary>
+<p>Arquivo <code>frontend/money.js</code>, linha 49. A mesma causa do item 4.</p>
+<pre>antes:   'state.goal=state.saved=0;state.goalName="";go(10)'
+depois:  'state.goal=state.saved=0;state.goalName=\'\';go(10)'</pre></details>
+</article>
+
+<article><h2>Telas novas de conta</h2>
+<p>No aplicativo final, cada pessoa vai criar a própria conta. Para entrar, a tela agora pede e-mail e senha no lugar da chave de acesso, com o mesmo visual de antes. As páginas novas seguem esse visual. Nesta prévia, só dá para entrar com os usuários de exemplo; as outras páginas aparecem apenas em imagem. As imagens foram tiradas num teste, com um e-mail inventado. O termo de uso e a política de privacidade, citados na página de criar conta, não fazem parte desta prévia.</p>
+<div class="pair"><figure><a href="img/entrada-antes.jpg"><img src="img/entrada-antes.jpg" alt="Tela de entrada com o campo Chave de acesso pessoal" width="375" height="812" loading="lazy"></a><figcaption>Tela para entrar, antes</figcaption></figure><figure><a href="img/entrada-depois.jpg"><img src="img/entrada-depois.jpg" alt="Tela de entrada com os campos E-mail e Senha e os links Criar minha conta e Esqueci a senha" width="375" height="812" loading="lazy"></a><figcaption>Tela para entrar, depois</figcaption></figure></div>
+<div class="shots"><figure id="criar-conta"><a href="img/criar.jpg"><img src="img/criar.jpg" alt="Página Criar minha conta, com o campo E-mail e o aceite do termo de uso" width="375" height="812" loading="lazy"></a><figcaption>Criar minha conta</figcaption></figure><figure><a href="img/criar-enviado.jpg"><img src="img/criar-enviado.jpg" alt="Página Criar minha conta depois do envio, com o aviso de que o link chega por e-mail" width="375" height="812" loading="lazy"></a><figcaption>Link enviado</figcaption></figure><figure id="esqueci-a-senha"><a href="img/esqueci.jpg"><img src="img/esqueci.jpg" alt="Página Esqueci a senha, com o campo E-mail" width="375" height="812" loading="lazy"></a><figcaption>Esqueci a senha</figcaption></figure><figure><a href="img/senha.jpg"><img src="img/senha.jpg" alt="Página Escolha sua senha, com os campos Senha e Repita a senha" width="375" height="812" loading="lazy"></a><figcaption>Escolha sua senha</figcaption></figure><figure><a href="img/minha-conta.jpg"><img src="img/minha-conta.jpg" alt="Página Minha conta, com Trocar a senha e Excluir a conta" width="375" height="1187" loading="lazy"></a><figcaption>Minha conta</figcaption></figure></div>
+<h3>Um ajuste a mais: o botão “Sair”</h3>
+<p>O botão “Sair”, no alto do aplicativo, estava ilegível, com letra clara sobre fundo claro. Agora dá para ler.</p>
+<div class="pair"><figure><a href="img/sair-antes.jpg"><img src="img/sair-antes.jpg" alt="Cabeçalho do aplicativo com o botão Sair quase invisível" width="375" height="210" loading="lazy"></a><figcaption>Antes</figcaption></figure><figure><a href="img/sair-depois.jpg"><img src="img/sair-depois.jpg" alt="Cabeçalho do aplicativo com o botão Sair legível" width="375" height="210" loading="lazy"></a><figcaption>Depois</figcaption></figure></div>
+</article>
+
+<footer>Prévia para revisão, montada em 26/12/2026. Não é a versão final.</footer>
+</main></html>
