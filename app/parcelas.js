@@ -1,7 +1,7 @@
 const isoDay=s=>s.split('-').reverse().join('/'),round=n=>Math.round(n*100)/100
 let planMonth=month
 // Pagamento de parcela, mesmo que o cadastro dela já tenha saído da lista.
-const settled=x=>x[6]||x[8]?.settled||x[8]?.buy&&!stillOwed(x)
+const settled=x=>x[6]||x[8]?.settled||x[8]?.buy&&counts(x)&&!stillOwed(x)
 // Parcela de compra no cartão conta como paga quando a fatura é paga ou vence.
 const partPaid=x=>!x[8]?.buy||x[8].bill||cashDate(x)<today
 const cashOut=x=>x[8]?.cash??x[1]
@@ -81,7 +81,7 @@ function confirmDue(id,j){
  else{const cash=val('paidNow');state.items.push(partPayment(x,cash,str('when'),str('method')))}
  go(page)}}
 // O lançamento que paga a parcela `x`.
-const partPayment=(x,cash,date,method,more)=>[(x.d.base?'Juros · ':'')+x.d.n+' · '+(x.j+1)+'/'+x.d.count,partCost(x.d,cash),6,date,x.d.cat,method,x.key,x.d.card,{id:unique(),...(x.d.base?{cash}:{}),...more}]
+const partPayment=(x,cash,date,method,more)=>spread([(x.d.base?'Juros · ':'')+x.d.n+' · '+(x.j+1)+'/'+x.d.count,partCost(x.d,cash),6,date,x.d.cat,method,x.key,x.d.card,{id:unique(),...(x.d.base?{cash}:{}),...more}],['p'+x.d.id],round(x.d.p*x.d.count))
 // Dívida cujas compras já estão em Despesas: da parcela, só o que passa do valor original é gasto novo.
 const partCost=(d,cash)=>d.base?round(cash*Math.max(0,1-d.base/(d.p*d.count))):cash
 function toggleFields(){$('#newPay').hidden=!!$('#existing')&&str('existing')!==''}
@@ -101,4 +101,4 @@ function partsDebt(i=-1,given='',then=null){
  then?.(d);state.plans.push(d);state.has=1;if(i>=0)state.legacy.splice(i,1);planMonth=period=d.date.slice(0,7);category=payment='';go(7)}}
 function planPage(){
  let m=planMonth,a=schedule().filter(x=>x.date.startsWith(m)),done=state.items.filter(x=>settled(x)&&cashDate(x).startsWith(m)),add=l=>l.reduce((s,x)=>round(s+cashOut(x)),0),future=round(totalDue(a.filter(x=>x.paid==null))+add(done.filter(x=>!partPaid(x)))),paid=add(done.filter(partPaid)),bought=done.filter(x=>x[8]?.buy)
- return '<div class="grid"><div>'+revolvingBox()+card(head('Meu orçamento mensal')+'<label>Mês<input type="month" value="'+m+'" onchange="if(this.value){planMonth=this.value;go(8)}"></label>'+row('Renda prevista',money(state.income))+row('Demais gastos previstos',money(state.out))+row('Parcelas pagas',money(paid))+row('Parcelas pendentes',money(future))+(owedMonth(m)?row('Outras dívidas do mês',money(owedMonth(m))):'')+row('Resultado previsto',money(forecastResult(m)))+row('Parcelas / renda',portion(round(paid+future+owedMonth(m))))+row('Resultado já registrado',money(sum(state.items.filter(x=>x[2]===5&&cashDate(x).startsWith(m)))-sum(state.items.filter(x=>x[2]===6&&cashDate(x).startsWith(m)))))+'<small>Deixe as parcelas cadastradas fora dos demais gastos previstos.</small>'+btn('Editar estimativas','editBudget()','wide'))+shiftWidget()+'</div><div>'+(dueBox(m,'','')||(bought.length?'':card('Nenhuma parcela para este mês.')))+(bought.length?card(head('Parcelas no cartão')+bought.map(x=>row(esc(partName(x)),money(x[1]))).join('')):'')+card(head('Parcelas por mês')+Array.from({length:6},(_,i)=>{let dt=plusMonths(m+'-01',i).slice(0,7);return row(monthName(dt),money(projected(dt)))}).join(''))+'</div></div>'}
+ return '<div class="grid"><div>'+revolvingBox()+card(head('Meu orçamento mensal')+'<label>Mês<input type="month" value="'+m+'" onchange="if(this.value){planMonth=this.value;go(8)}"></label>'+row('Renda prevista',money(state.income))+row('Demais gastos previstos',money(state.out))+row('Parcelas pagas',money(paid))+row('Parcelas pendentes',money(future))+(owedMonth(m)?row('Outras dívidas do mês',money(owedMonth(m))):'')+row('Resultado previsto',money(forecastResult(m)))+row('Parcelas / renda',portion(round(paid+future+owedMonth(m))))+row('Resultado já registrado',money(sum(state.items.filter(x=>x[2]===5&&cashDate(x).startsWith(m)))-sum(state.items.filter(x=>x[2]===6&&counts(x)&&cashDate(x).startsWith(m)))))+'<small>Deixe as parcelas cadastradas fora dos demais gastos previstos. As compras à vista no cartão contam nos demais gastos previstos.</small>'+btn('Editar estimativas','editBudget()','wide'))+shiftWidget()+'</div><div>'+(dueBox(m,'','')||(bought.length?'':card('Nenhuma parcela para este mês.')))+(bought.length?card(head('Parcelas no cartão')+bought.map(x=>row(esc(partName(x)),money(x[1]))).join('')):'')+card(head('Parcelas por mês')+Array.from({length:6},(_,i)=>{let dt=plusMonths(m+'-01',i).slice(0,7);return row(monthName(dt),money(projected(dt)))}).join(''))+'</div></div>'}

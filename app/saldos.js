@@ -13,14 +13,32 @@ const owedCounts=o=>!o.guar&&!o.unknown&&!o.closed
 const owedTotal=()=>round(owedList().filter(owedCounts).reduce((s,o)=>s+owedNow(o),0))
 // Só entra no compromisso do mês o que tem data naquele mês.
 const owedDue=m=>round(owedList().filter(o=>owedCounts(o)&&o.date?.startsWith(m)).reduce((s,o)=>s+owedNow(o),0))
+// Compra de fatura que não foi paga inteira: continua em Meus cartões, mas em Despesas vale cada pagamento, no mês em que ele saiu.
+const counts=x=>!x[8]?.held
+const heldBy=ids=>state.items.filter(x=>x[8]?.held&&(ids.includes(x[8].paidBy)||ids.includes(x[8].from)))
+const heldSum=ids=>round(sum(heldBy(ids)))
+// Reparte o pagamento nas categorias das compras. O que passa delas (juros, compra não anotada) fica na categoria do próprio pagamento.
+function spread(x,ids,whole,amount=x[1]){
+ const by=new Map(),add=(m,c,v)=>v>0&&m.set(c,round((m.get(c)||0)+v)),held=heldBy(ids)
+ if(!held.length||amount<=0)return x
+ for(const h of held)for(const [c,v] of h[8].parts||[[h[4],h[1]]])add(by,c,v)
+ add(by,x[4],round(whole-sum(held)))
+ const all=[...by],size=all.reduce((s,p)=>s+p[1],0),out=new Map();let run=0,gone=0
+ for(const [c,v] of all){run+=v;const upto=Math.round(amount*100*run/size);add(out,c,(upto-gone)/100);gone=upto}
+ add(out,x[4],round(x[1]-amount))
+ const parts=[...out];x[4]=parts.reduce((a,b)=>b[1]>a[1]?b:a)[0]
+ if(parts.length>1)x[8].parts=parts
+ return x
+}
+const owedSpread=(o,x,amount)=>spread(x,o.log.map(l=>l.id),round(o.log[0].v+(o.log[0].paid||0)+heldSum(o.log.slice(1).map(l=>l.id))),amount)
 // Vencimento que entrou sozinho em Despesas e a pessoa excluiu: não saiu do bolso, então não conta como pago.
-const owedSkip=(o,x)=>x.auto&&!state.items.some(i=>meta(i).from===x.id)?o.k==='cartao'?Math.min(x.was?.old||0,x.paid||0):x.paid||0:0
+const owedSkip=(o,x)=>(x.auto||x===o.log[0]&&heldBy([x.id]).length)&&!state.items.some(i=>meta(i).from===x.id&&counts(i))?x===o.log[0]?x.paid||0:o.k==='cartao'?Math.min(x.was?.old||0,x.paid||0):x.paid||0:0
 // O que saiu do bolso em cada anotação. Compra nova da fatura fica fora: já está nos gastos de cada mês.
 // Fatura anotada aqui e paga em parte: as compras dela não contam mais, então vale tudo o que foi pago.
 function owedOut(o,x,j){
- const paid=round((x.paid||0)-owedSkip(o,x)),tied=state.items.some(i=>i[8]?.paidBy===x.id)
+ const paid=round((x.paid||0)-owedSkip(o,x)),tied=state.items.some(i=>i[8]?.paidBy===x.id&&counts(i))
  if(!j)return tied||state.items.some(i=>i[8]?.from===x.id&&!i[6])?paid:0
- return o.k==='cartao'&&!(tied&&x.v)?Math.min(paid,round(o.log[j-1].v+(x.fee||0))):paid
+ return o.k==='cartao'&&!(tied&&x.v)?Math.min(paid,round(o.log[j-1].v+(x.fee||0)+heldSum([x.id]))):paid
 }
 const owedPaid=m=>round(owedList().reduce((s,o)=>s+o.log.reduce((t,x,j)=>x.date.startsWith(m)?t+owedOut(o,x,j):t,0),0))
 const owedMonth=m=>round(owedDue(m)+owedPaid(m))
@@ -35,7 +53,7 @@ const owedNext=()=>state.plans.filter(d=>!d.bill&&(d.card||!d.kind||debtOrigin(d
 const owedParts=()=>owedNext().map((t,i)=>'<label class="check"><input type="checkbox" id="opar'+i+'">A parcela '+(t.j+1)+' de '+t.d.count+' de '+esc(t.d.n)+' ('+money(t.d.p)+') veio nessa fatura</label>').join('')
 const owedPicked=()=>owedNext().filter((t,i)=>$('#opar'+i)?.checked)
 function owedTakeParts(name,from,date){
- for(const t of owedPicked())state.items.push([t.d.n+' · '+(t.j+1)+'/'+t.d.count,partCost(t.d,t.d.p),6,date,t.d.cat,cc,t.key,name,{id:unique(),cash:0,from}])
+ for(const t of owedPicked())state.items.push([t.d.n+' · '+(t.j+1)+'/'+t.d.count,partCost(t.d,t.d.p),6,date,t.d.cat,cc,t.key,name,{id:unique(),cash:0,from,held:true}])
 }
 // Toda dívida tem dia para sair do caixa, de hoje em diante. O que já passou é despesa.
 const owedAhead=()=>str('odue')>=today||owedSay('Escolha o dia em que você vai pagar, de hoje em diante. O que já está atrasado você lança direto em Minhas despesas.')
@@ -56,7 +74,7 @@ function openInvoices(from=today){
 const openBills=()=>state.bills.filter(b=>!rolled(b)&&owing(b)>0)
 const invoiceTotal=()=>round(openInvoices().reduce((s,v)=>s+v.v,0)+openBills().reduce((s,b)=>s+owing(b),0))
 // Compras à vista no cartão que vencem naquele mês. As parceladas já contam entre as parcelas.
-const cardSingles=m=>round(sum(state.items.filter(x=>x[2]===6&&x[5]===cc&&!x[6]&&!x[8]?.settled&&!x[8]?.buy&&!stillOwed(x)&&!isOpeningBalance(x[4])&&cardAt(x[7])&&cashDate(x).startsWith(m))))
+const cardSingles=m=>round(sum(state.items.filter(x=>x[2]===6&&x[5]===cc&&!x[6]&&!x[8]?.settled&&!x[8]?.buy&&counts(x)&&!stillOwed(x)&&!isOpeningBalance(x[4])&&cardAt(x[7])&&cashDate(x).startsWith(m))))
 // A fatura desta compra virou outra dívida (o que faltou pagar ou o parcelamento do banco)?
 function invoiceDebt(x){
  const by=x[8]?.paidBy
@@ -64,15 +82,17 @@ function invoiceDebt(x){
 }
 // Enquanto ela não é quitada, o valor conta lá, e não outra vez na compra.
 const stillOwed=x=>{const d=invoiceDebt(x);return !!d&&d.v!==0}
+// Compra de fatura que a pessoa já marcou como paga: conta no mês do pagamento.
+const paidEarly=x=>!!x[8]?.bill&&counts(x)&&!stillOwed(x)&&!!state.bills.find(b=>b.id===x[8].bill)?.auto
 const rebill=()=>{for(const b of state.bills)if(b.auto)b.total=b.paid=round(sum(billItems(b)));state.bills=state.bills.filter(b=>!b.auto||billItems(b).length)}
 // Baixa a fatura: as compras dela contam em Despesas na data dada. `by` é a anotação da dívida que ficou, para desfazer junto.
 function settleInvoice(v,date,by){
  let b=state.bills.find(b=>b.auto&&b.card===v.card&&b.date===date)
  if(!b)state.bills.push(b={id:unique(),card:v.card,date,total:0,paid:0,mode:modesBill[1],auto:true})
- for(const x of v.items)Object.assign(meta(x),{bill:b.id,manual:true},by?{paidBy:by}:{})
+ for(const x of v.items)Object.assign(meta(x),{bill:b.id,manual:true},by?{paidBy:by,held:true}:{})
  rebill()
 }
-function reopenInvoices(test){for(const x of state.items)if(x[8]?.bill&&test(x)){delete x[8].bill;delete x[8].manual;delete x[8].paidBy}rebill()}
+function reopenInvoices(test){for(const x of state.items)if(x[8]?.bill&&test(x)){delete x[8].bill;delete x[8].manual;delete x[8].paidBy;delete x[8].held}rebill()}
 function unpayInvoice(i){const b=state.bills[i];if(b?.auto)reopenInvoices(x=>x[8].bill===b.id);invoicePeriod=cardStart();go(12)}
 const invoiceAt=(i,date)=>openInvoices().find(v=>v.card===state.cards[i]?.n&&v.date===date)
 function payInvoice(i,date){
@@ -138,10 +158,10 @@ function newDebt(i=-1){
   const fresh=str('cat')==='+',kind=fresh?str('custom'):str('cat'),origin=fresh?null:debtOrigin(kind),k=origin==='Cartão de crédito'?'cartao':'aberta'
   const n=val('count'),chosen=k==='cartao'?list[$('#oinv')?.value]:null
   const ask=k==='cartao'&&!chosen&&noted&&(!list.length||str('oinv')==='-')
-  return {fresh,kind,origin,k,n,chosen,ask,was:chosen||ask&&str('olist')==='1'}
+  return {fresh,kind,origin,k,n,chosen,ask,was:ask&&str('olist')==='1',ready:chosen&&n<2?Math.max(0,round(chosen.v-val('oval'))):0}
  }
  f.oninput=()=>{
-  const {origin,k,n,chosen,ask,was}=read(),many=n>1
+  const {origin,k,n,chosen,ask,was,ready}=read(),many=n>1
   $('#khint').textContent=debtHints[origin]||'';$('#khint').hidden=!debtHints[origin]
   if(list.length)show('oinv',k==='cartao')
   show('on',!chosen);label('on',k==='cartao'?'Qual cartão?':'Para quem você deve?')
@@ -152,11 +172,11 @@ function newDebt(i=-1){
   // escolheu a fatura: o valor dela já entra, e some se virar parcela ou outra fatura
   if($('#oval').value===filled){filled=chosen&&!many?String(chosen.v):'';$('#oval').value=filled}
   $('#calc').innerHTML=many&&val('oval')?row('Total a pagar',money(val('oval')*n))+(str('odue')?row('Última parcela',isoDay(plusMonths(str('odue'),n-1))):''):''
-  $('#dhint').textContent=many?'Cada parcela entra sozinha em Minhas despesas no dia do vencimento.':was?'Nesse dia, sai das dívidas. As compras já estão em Minhas despesas.':'Nesse dia, entra sozinha em Minhas despesas.'
+  $('#dhint').textContent=many?'Cada parcela entra sozinha em Minhas despesas no dia do vencimento.':was?'Nesse dia, sai das dívidas. As compras já estão em Minhas despesas.':(ready&&val('oval')?'Os '+money(ready)+' que você já pagou entram em Minhas despesas hoje. O resto entra sozinho no dia que você escolheu.':'Nesse dia, entra sozinha em Minhas despesas.')
  }
  f.oninput()
  f.onsubmit=e=>{e.preventDefault()
-  const {fresh,kind,k,n,chosen,ask,was}=read(),v=val('oval'),name=chosen?chosen.card:str('on')||kind
+  const {fresh,kind,k,n,chosen,ask,was,ready}=read(),v=val('oval'),name=chosen?chosen.card:str('on')||kind
   if(!kind)return owedSay(fresh?'Digite o nome da categoria.':'Escolha a categoria.')
   if(fresh&&(kind.includes('›')||kind==='+'||state.labels[7].some(s=>s.toLocaleLowerCase()===kind.toLocaleLowerCase())))return owedSay('Essa categoria já existe ou tem um sinal que não pode usar.')
   if(k==='cartao'&&list.length&&!str('oinv'))return owedSay('Escolha qual é a fatura.')
@@ -172,18 +192,23 @@ function newDebt(i=-1){
   if(n>1){
    const d={n:name,kind,p:v,count:n,date:str('odue'),cat:categoryDestination(6,'Dívidas')||allCats()[0],id:++state.counter}
    // compras já contadas em Despesas: só o que passar desse valor é gasto novo
-   if(was)d.base=chosen?.v??val('before')
+   if(was)d.base=val('before')
    if(chosen)settleInvoice(chosen,chosen.date,'p'+d.id)
    state.plans.push(d);planMonth=period=d.date.slice(0,7);category=payment=''
   }else{
    const o={id:unique(),k,kind,n:name,log:[{id:unique(),date:today,v}]}
-   if(k==='cartao')o.old=chosen?Math.max(0,round(v-chosen.v)):was?0:v
+   if(k==='cartao')o.old=was?0:v
    o.date=str('odue')
-   if(chosen)settleInvoice(chosen,chosen.date,o.log[0].id)
+   if(chosen){settleInvoice(chosen,chosen.date,o.log[0].id);if(ready)owedFirst(o,ready)}
    owedList().push(o)
   }
   state.has=1;go(7)}}
 
+// O que já foi pago da fatura entra em Despesas hoje.
+function owedFirst(o,paid){
+ const line=o.log[0];line.paid=paid
+ state.items.push(owedSpread(o,['Pagamento · '+o.n,paid,6,today,categoryDestination(6,'Dívidas')||allCats()[0],'Pix',null,null,{id:unique(),from:line.id}]))
+}
 // Fatura não paga inteira, com o total e o que já foi pago dela: abre pela fatura, em Meus cartões.
 function owedForm(pick){
  const k='cartao',list=invoiceChoices()
@@ -196,7 +221,7 @@ function owedForm(pick){
  const beyond=()=>chosen()?Math.max(0,round(val('otot')-chosen().v)):0
  const f=$('dialog form')
  let allow=''
- f.oninput=()=>{$('#onoteBox').hidden=!(val('opaid')&&str('olist')==='0');$('#ocalc').innerHTML=str('otot')&&val('otot')>val('opaid')?row('Falta pagar',money(round(val('otot')-val('opaid'))))+'<small>O banco cobra juros sobre esse valor. Quando a próxima fatura chegar, toque em Atualizar.</small>'+(beyond()?'<small>Na fatura há '+money(beyond())+' que você não anotou. Esse valor entra em Despesas quando você pagar.</small>':''):''}
+ f.oninput=()=>{$('#onoteBox').hidden=!(val('opaid')&&str('olist')==='0');$('#ocalc').innerHTML=str('otot')&&val('otot')>val('opaid')?row('Falta pagar',money(round(val('otot')-val('opaid'))))+'<small>O banco cobra juros sobre esse valor. Quando a próxima fatura chegar, toque em Atualizar.</small>'+(beyond()?' <small>Na fatura há '+money(beyond())+' que você não anotou. Esse valor entra em Despesas quando você pagar.</small>':'')+(chosen()?' <small>Em Despesas entra só o que você pagar: '+(val('opaid')?money(val('opaid'))+' hoje e ':'')+money(round(val('otot')-val('opaid')))+' no dia que você escolher.</small>':''):''}
  f.onsubmit=e=>{e.preventDefault()
   const o={id:unique(),k,n:str('on'),log:[]}
   const v=round(val('otot')-val('opaid'))
@@ -206,22 +231,23 @@ function owedForm(pick){
   if(!str('olist'))return owedSay('Responda se as compras já estão em Despesas.')
   const parts=round(owedPicked().reduce((s,t)=>s+t.d.p,0))
   if(parts>val('otot'))return owedSay('As parcelas marcadas somam mais que a fatura. Confira.')
-  o.old=chosen()?Math.min(v,Math.max(0,round(beyond()-parts))):str('olist')==='1'?0:Math.max(0,round(v-parts))
+  o.old=!chosen()&&str('olist')==='1'?Math.min(v,parts):v
   o.date=str('odue')
   if(allow!==o.n&&owedList().some(q=>q.k===k&&!q.closed&&(owedNow(q)||q.unknown)&&merchant(q.n)===merchant(o.n))){allow=o.n;return owedSay('Você já cadastrou uma dívida com esse nome. Salve de novo só se for outra.')}
   const line={id:unique(),date:today,v}
   o.log.push(line)
   if(!$('#onoteBox').hidden&&$('#onote').checked){line.paid=val('opaid');state.items.push(['Pagamento · '+o.n,val('opaid'),6,today,categoryDestination(6,'Dívidas')||allCats()[0],'Pix',null,null,{id:unique(),from:line.id}])}
   owedTakeParts(o.n,line.id,today)
-  if(chosen()){settleInvoice(chosen(),chosen().date,line.id);if(val('opaid'))line.paid=val('opaid')}
+  if(chosen()){settleInvoice(chosen(),chosen().date,line.id);if(val('opaid'))owedFirst(o,val('opaid'))}
   owedList().push(o);state.has=1;go(7)}}
 
 // O que muda no saldo e o que entra em Despesas, a partir do que está escrito na janela.
 function owedStep(o){
  const was=owedNow(o),paid=$('#opaid')?val('opaid'):0,fee=$('#ofee')?val('ofee'):0,more=$('#omore')?val('omore'):0
  if(o.k==='cartao'){
-  const v=$('#oquit').checked?0:round(val('otot')-paid),part=Math.min(o.old||0,Math.max(0,round(paid-fee)))
-  return {v,was,paid,fee,more,cost:round(fee+part),fresh:Math.max(0,round(val('otot')-was-fee-($('#otake')?.checked?owedNextInvoice(o).v:0))),old:round((o.old||0)-part)}
+  const more2=round(($('#otake')?.checked?owedNextInvoice(o).v:0)+owedPicked().reduce((s,t)=>s+t.d.p,0)),pool=round((o.old||0)+more2)
+  const v=$('#oquit').checked?0:round(val('otot')-paid),part=Math.min(pool,Math.max(0,round(paid-fee)))
+  return {v,was,paid,fee,more,cost:round(fee+part),part,fresh:Math.max(0,round(val('otot')-was-fee-more2)),old:Math.min(Math.max(0,v),round(pool-part))}
  }
  return {v:$('#oval')?val('oval'):$('#oquit').checked?0:round(was+more-paid),was,paid,fee,more,cost:paid,fresh:0,old:0}
 }
@@ -244,7 +270,7 @@ function owedUpdate(id){
   const s=owedStep(o)
   $('#ocalc').innerHTML=row('Vai ficar devendo',money(Math.max(0,s.v)))+(o.unknown?'':row('Entra em Despesas',money(s.cost)))+
    (s.fresh?row('Compras novas nessa fatura',money(s.fresh))+'<small>Confira se elas já estão em Despesas. </small>':'')+
-   (o.k!=='aberta'?'<small>Os juros entram como gasto. As compras já feitas não entram de novo.</small>':'')
+   (o.k!=='aberta'&&s.old+s.part>0?'<small>Em Despesas entra só o que você pagou agora.</small>':o.k!=='aberta'?'<small>Os juros entram como gasto. As compras já feitas não entram de novo.</small>':'')
  }
  f.onsubmit=e=>{e.preventDefault()
   const s=owedStep(o),d=str('owhen'),cat=categoryDestination(6,'Dívidas')||allCats()[0]
@@ -266,7 +292,9 @@ function owedUpdate(id){
   delete o.unknown
   if(o.k==='cartao')o.old=s.old
   if(s.v>0)o.date=str('odue');else delete o.date
-  o.log.push(line);go(7)}}
+  o.log.push(line)
+  const pay=o.k==='cartao'&&state.items.find(x=>meta(x).from===line.id&&counts(x));if(pay)owedSpread(o,pay,s.part)
+  go(7)}}
 
 function owedUndo(id){modal('Desfazer a última anotação?',msg('O saldo volta ao que era antes. A despesa que essa anotação criou sai do histórico.')+wide('Desfazer anotação',"owedBack('"+id+"')"))}
 function owedBack(id){
@@ -293,8 +321,10 @@ function owedBroken(id){
    o.log.push({id:unique(),date:today,v:val('oval'),paid:0,fee:0,more:0,deal:true})
    delete o.closed;o.date=str('odue')
   })})}
-function owedDrop(id){modal('Excluir dívida?',msg('Ela vai para a Lixeira por 30 dias. Os pagamentos e juros já lançados continuam em Despesas.')+wide('Excluir dívida',"owedGone('"+id+"')"))}
-function owedGone(id){const o=owedOf(id);if(!o)return go(7);binSave(o.n,()=>{state.owed=state.owed.filter(x=>x!==o);if(o.log.length===1){reopenInvoices(x=>x[8].paidBy===o.log[0].id);state.items=state.items.filter(x=>!(x[6]&&meta(x).from===o.log[0].id))}})}
+// Fatura cadastrada e ainda sem nenhuma atualização: excluir desfaz tudo.
+const owedWhole=o=>o.log.length===1&&heldBy([o.log[0].id]).some(x=>x[8].paidBy)
+function owedDrop(id){const o=owedOf(id);if(!o)return go(7);modal('Excluir dívida?',msg('Ela vai para a Lixeira por 30 dias. '+(owedWhole(o)?'A fatura volta inteira para o mês dela'+(o.log[0].paid?', e o pagamento lançado sai de Despesas.':'.'):'Os pagamentos e juros já lançados continuam em Despesas.'))+wide('Excluir dívida',"owedGone('"+id+"')"))}
+function owedGone(id){const o=owedOf(id);if(!o)return go(7);binSave(o.n,()=>{state.owed=state.owed.filter(x=>x!==o);if(o.log.length===1){const full=owedWhole(o);reopenInvoices(x=>x[8].paidBy===o.log[0].id);state.items=state.items.filter(x=>!((x[6]||full)&&meta(x).from===o.log[0].id))}})}
 
 function owedEdit(id){const o=owedOf(id);if(!o)return go(7)
  form('Editar dívida',kindPick('okind',o.kind)+field(o.k==='cartao'?'Qual cartão?':'Para quem você deve?','on',o.n)+(owedNow(o)?owedDate('Quando você vai pagar?',o.date||'',true):'')+(o.guar?'<label class="check"><input type="checkbox" id="oguar" checked>A dívida é de outra pessoa e eu sou fiador</label>':''),()=>{o.n=str('on');if($('#odue'))o.date=str('odue');if(str('okind'))o.kind=str('okind');if($('#oguar'))o.guar=$('#oguar').checked})}
@@ -330,7 +360,7 @@ function postDue(){
   const v=owedNow(o)
   if(!owedCounts(o)||!v||!o.date||o.date>today)continue
   const cost=o.k==='cartao'?Math.min(o.old||0,v):v,line={id:unique(),date:o.date,v:0,paid:v,fee:0,more:0,auto:true,was:{date:o.date,old:o.old||0,unknown:false}}
-  if(cost)state.items.push(['Pagamento · '+o.n,cost,6,o.date,categoryDestination(6,'Dívidas')||allCats()[0],'Não informado',null,null,{id:unique(),from:line.id}])
+  if(cost)state.items.push(owedSpread(o,['Pagamento · '+o.n,cost,6,o.date,categoryDestination(6,'Dívidas')||allCats()[0],'Não informado',null,null,{id:unique(),from:line.id}]))
   if(o.k==='cartao')o.old=round((o.old||0)-cost)
   delete o.date;o.log.push(line)
  }
