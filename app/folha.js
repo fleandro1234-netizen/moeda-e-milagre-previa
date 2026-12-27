@@ -26,12 +26,13 @@ function payReview(data={date:today,gross:'',net:'',category:incomeTypes[0],rows
  '<p>Adicione cada desconto separadamente. A soma deve corresponder à diferença entre o bruto e o líquido.</p><div id="deductions"></div>'+
  '<button type="button" class="wide" id="morePay">+ Adicionar desconto</button><div id="payBalance" aria-live="polite"></div><div id="reconcilePay"></div><p id="payError" role="alert"></p>'+gold('Confirmar e salvar','')+'</form>')
  const form=$('#payForm'),box=$('#deductions'),review=$('#reconcilePay'),error=$('#payError')
- const readRows=()=>[...box.children].map(line=>({name:line.querySelector('input').value.trim(),category:line.querySelector('select').value,value:+line.querySelector('input[type=number]').value}))
+ const readRows=()=>[...box.children].map(line=>({name:line.querySelector('input').value.trim(),category:line.querySelectorAll('select')[1].value,value:+line.querySelector('input[type=number]').value}))
  function addRow(r={name:'',value:'',category:'Outros'}){
    const line=document.createElement('div')
    line.className='payLine'
-   line.innerHTML='<div class="payPair"><label>Desconto<input required maxlength="36" value="'+esc(r.name)+'"></label><label>Valor (R$)<input required type="number" min="0.01" max="9999999" step="0.01" value="'+esc(r.value)+'"></label></div><div class="payChoice"><label>Categoria<select>'+opts(choices,categoryDestination(6,r.category)||r.category)+'</select></label><button type="button" class="link" aria-label="Remover desconto">Remover</button></div>'
+   line.innerHTML='<div class="payPair"><label>Desconto<input required maxlength="36" value="'+esc(r.name)+'"></label><label>Valor (R$)<input required type="number" min="0.01" max="9999999" step="0.01" value="'+esc(r.value)+'"></label></div><div class="payPair"><label>Categoria<select>'+opts(choices.filter(s=>!s.includes(sep)),rootOf(categoryDestination(6,r.category)||r.category))+'</select></label><label>Subcategoria<select></select></label></div><div class="payChoice"><span></span><button type="button" class="link" aria-label="Remover desconto">Remover</button></div>'
    line.querySelector('button').onclick=()=>{line.remove();update()}
+   pairCategory(...line.querySelectorAll('select'),categoryDestination(6,r.category)||r.category,choices)
    box.append(line)
  }
  data.rows.forEach(addRow)
@@ -108,7 +109,7 @@ function payMatches(date,gross,net,rows){
  const list=state.items.map((x,index)=>({x,index})).filter(({x})=>x[3].startsWith(m)&&!activeGroups.has(meta(x).payGroup))
  const income=list.filter(({x})=>x[2]===5&&[gross,net].includes(x[1]))
  let html=income.length?sel('Receita do mesmo valor','payExisting',opt('','Escolha uma opção','')+income.map(({x,index})=>opt(String(index),'Substituir '+x[0]+' · '+isoDay(x[3])+' · '+money(x[1]),'')).join('')+opt('new','É outra receita','')):''
- const due=schedule().filter(t=>t.date.startsWith(m)&&!t.d.card)
+ const due=schedule().filter(t=>[m,monthShift(m,1)].includes(t.date.slice(0,7))&&!t.d.card)
  const links=rows.map((r,i)=>{
    const map=new Map([['new',{}]])
    let options=''

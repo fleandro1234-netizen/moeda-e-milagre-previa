@@ -23,10 +23,12 @@ function chartMonths(p){
  if(p.startsWith('last')){let n=Number(p.slice(4));return Array.from({length:n},(_,i)=>monthShift(month,1+i-n))}
  return /^\d{4}$/.test(p)?Array.from({length:12},(_,i)=>p+'-'+String(i+1).padStart(2,'0')):[]
 }
+// Em todo o histórico, fatura de mês que ainda não chegou fica fora: ela aparece em Minhas dívidas.
+const shownOn=date=>inRange(date,period)&&(period||date.slice(0,7)<=month)
 function filterCat(i){category=allCats()[i]||'';refreshFilters();report()}
 function report(){
 period=str('period');payment=str('payment');category=str('subFilter')||str('catFilter')
-let base=expanded().concat(expectedCardItems()).filter(x=>x[2]===6&&inRange(cashDate(x),period)&&inCategory(x[4],category)),a=base.filter(x=>!payment||x[5]===payment),total=sum(a),by=(category?allCats():roots()).map(c=>[c,sum(a.filter(x=>category?x[4]===c:inCategory(x[4],c))),allCats().indexOf(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])
+let base=expanded().concat(expectedCardItems()).filter(x=>x[2]===6&&shownOn(cashDate(x))&&inCategory(x[4],category)),a=base.filter(x=>!payment||x[5]===payment),total=sum(a),by=(category?allCats():roots()).map(c=>[c,sum(a.filter(x=>category?x[4]===c:inCategory(x[4],c))),allCats().indexOf(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])
 let chart=monthlyTrend(period,a)
 $('#totals').innerHTML='<p></p>'+tag(esc(category)||'Total selecionado')+'<div class="summary">'+money(total)+'</div>'+(a.some(x=>x[8]?.forecast)?'<small>Inclui '+money(sum(a.filter(x=>x[8]?.forecast)))+' em parcelas previstas.</small>':'')+chart+head('Detalhamento')+by.map(([c,v,i])=>'<button class="group" onclick="filterCat('+i+')"><span class="row"><span>'+esc(category&&category===c&&childrenOf(c).length?'Sem subcategoria':c)+'</span><strong>'+money(v)+'</strong></span><div class="bar" style="width:'+v/total*100+'%"></div></button>').join('')+(category?btn('Todas as categorias','filterCat(-1)','link'):'')+'<p class="muted">No crédito, vale o mês de vencimento da fatura. O pagamento não gera outra despesa.</p>'
 const due=dueBox(period,category,payment,true);$('#due').innerHTML=due?'<details><summary>Parcelas do período</summary>'+due+'</details>':'';historyRows(a)
