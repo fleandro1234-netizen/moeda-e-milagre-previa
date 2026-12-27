@@ -41,6 +41,8 @@ const invoiceTotal=()=>round(openInvoices().reduce((s,v)=>s+v.v,0)+openBills().r
 const cardSingles=m=>round(sum(state.items.filter(x=>x[2]===6&&x[5]===cc&&!x[6]&&!x[8]?.settled&&!x[8]?.buy&&!isOpeningBalance(x[4])&&cardAt(x[7])&&cashDate(x).startsWith(m))))
 // O total de toda fatura é a soma das compras dela, para Meus cartões e Despesas dizerem o mesmo valor.
 function rebill(){
+ // compra que trocou de cartão ou de forma de pagamento sai da fatura antiga
+ for(const x of state.items){const b=meta(x).bill&&state.bills.find(b=>b.id===x[8].bill);if(b&&(x[5]!==cc||x[7]&&x[7]!==b.card))delete x[8].bill}
  for(const b of state.bills)b.total=b.paid=round(sum(billItems(b)))
  state.bills=state.bills.filter(b=>billItems(b).length)
  for(const x of state.items)if(meta(x).bill&&!state.bills.some(b=>b.id===x[8].bill))delete x[8].bill
@@ -232,12 +234,12 @@ function owedBroken(id){
  form('O acordo foi quebrado',msg('As parcelas que faltavam saem da lista. O que você já pagou continua em Despesas.')+owedNumber('Quanto você deve agora? (R$)','oval')+owedDate('Quando você vai pagar?','',true),()=>{
   const plan=state.plans.find(d=>d.id===o.closed)
   binSave(o.n,()=>{
-   if(plan){state.plans=state.plans.filter(d=>d!==plan);state.items.forEach(x=>{if(x[6]?.startsWith(plan.id+'-')){x[6]=null;meta(x).settled=true}})}
+   if(plan){state.plans=state.plans.filter(d=>d!==plan);state.items.forEach(x=>{if(x[6]?.startsWith(plan.id+'-')){x[6]=null;Object.assign(meta(x),{settled:true,debt:o.id})}})}
    o.log.push({id:unique(),date:today,v:val('oval'),paid:0,more:0,deal:true})
    delete o.closed;o.date=str('odue')
   })})}
-function owedDrop(id){const o=owedOf(id);if(!o)return go(7);modal('Excluir dívida?',msg('Ela vai para a Lixeira por 30 dias. Os pagamentos já lançados continuam em Despesas.')+wide('Excluir dívida',"owedGone('"+id+"')"))}
-function owedGone(id){const o=owedOf(id);if(!o)return go(7);binSave(o.n,()=>{state.owed=state.owed.filter(x=>x!==o)})}
+function owedDrop(id){const o=owedOf(id);if(o)askDrop(o.n,"owedGone('"+id+"')")}
+function owedGone(id){const o=owedOf(id);if(!o)return go(7);dropDebt(o.n,state.plans.find(d=>d.id===o.closed),o)}
 
 function owedEdit(id){const o=owedOf(id);if(!o)return go(7)
  form('Editar dívida',kindPick('okind',o.kind)+field('Para quem você deve?','on',o.n)+(owedNow(o)?owedDate('Quando você vai pagar?',o.date||'',true):'')+(o.guar?'<label class="check"><input type="checkbox" id="oguar" checked>A dívida é de outra pessoa e eu sou fiador</label>':''),()=>{o.n=str('on');if($('#odue'))o.date=str('odue');if(str('okind'))o.kind=str('okind');if($('#oguar'))o.guar=$('#oguar').checked})}
