@@ -22,6 +22,7 @@ function init7(){
  }
  delete state.mode;state.sources??=[];state.bin=(state.bin||[]).filter(t=>nowMs()-t.at<2592000000)
  state.bills??=[];state.ignored??=[];state.cards??=[...new Set([...(state.cardNames||[]),...state.items.filter(x=>x[5]===cc).map(x=>x[7]),...state.plans.map(x=>x.card).filter(Boolean)])].map(n=>({n,close:18,due:25,sample:true,id:unique()}))
+ oneCardRule()
  state.journey??={course:personal?0:1,done:tasks.slice(0,state.day).map((_,i)=>7+i),awards:[],notes:{}}
 }
 function menu(){if(!state.name)return;modal('Moeda e Milagre',[0,1,5,6,7,8,13,15,2,3,4].map(i=>btn(names[i],'go('+i+')','wide link')).join(''))}
@@ -37,25 +38,25 @@ function binSave(title,fn){
  go(page)}
 function recycle(){return card(head('Recuperar exclusões')+'<p>Exclusões de lançamentos, cartões, dívidas e faturas ficam aqui por 30 dias.</p>'+(state.bin.map((t,i)=>row(esc(t.title)+'<small> · '+new Date(t.at).toLocaleDateString('pt-BR')+'</small>',small('Restaurar','restore('+i+')'))).join('')||'Lixeira vazia.'))}
 function restore(i){let t=state.bin[i]
- for(let {k,a,b} of t.changes){let current=state[k].find(y=>keyFor(k,y)===keyFor(k,a))||null
- if(!same(current,b)||k==='bills'&&state.bills.some(q=>q.id!==a.id&&q.card===a.card&&q.date===a.date)||k==='cards'&&state.cards.some(c=>c.n===a.n&&c.id!==a.id)||k==='items'&&a[6]&&state.items.some(x=>x[6]===a[6]&&meta(x).id!==meta(a).id))return modal('Verifique o histórico','Os registros relacionados mudaram. Restaure primeiro as exclusões mais recentes para evitar sobreposição.')}
- for(let {k,a,b} of t.changes){if(k==='items'){for(let label of [a[4],...(meta(a).parts||[]).map(p=>p[0])])if(label&&!state.labels[a[2]].includes(label))state.labels[a[2]].push(label)}if(b)state[k][state[k].findIndex(y=>keyFor(k,y)===keyFor(k,a))]=a;else state[k].push(a)}
- state.bin.splice(i,1);go(15)}
+ // a fatura que mudou se refaz com as compras: só a que foi excluída volta
+ const changes=t.changes.filter(({k,a,b})=>!(k==='bills'&&b&&state.bills.some(q=>q.id===a.id||q.card===a.card&&q.date===a.date)))
+ for(let {k,a,b} of changes){let current=state[k].find(y=>keyFor(k,y)===keyFor(k,a))||null
+ if(k!=='bills'&&!same(current,b)||k==='bills'&&current||k==='bills'&&state.bills.some(q=>q.id!==a.id&&q.card===a.card&&q.date===a.date)||k==='cards'&&state.cards.some(c=>c.n===a.n&&c.id!==a.id)||k==='items'&&a[6]&&state.items.some(x=>x[6]===a[6]&&meta(x).id!==meta(a).id))return modal('Verifique o histórico','Os registros relacionados mudaram. Restaure primeiro as exclusões mais recentes para evitar sobreposição.')}
+ for(let {k,a,b} of changes){if(k==='items'){for(let label of [a[4],...(meta(a).parts||[]).map(p=>p[0])])if(label&&!state.labels[a[2]].includes(label))state.labels[a[2]].push(label)}if(b&&k!=='bills')state[k][state[k].findIndex(y=>keyFor(k,y)===keyFor(k,a))]=a;else state[k].push(a)}
+ rebill();state.bin.splice(i,1);go(15)}
 function linkPayment(i,key){meta(state.items[i]).linked=true;state.items[i][6]=key}
-function undo(i){let x=state.items[i];if(insideInvoice(x))return tiedNote();modal('Desfazer pagamento?',msg(meta(x).linked?'A parcela volta a ficar pendente. O lançamento original permanece no histórico.':'A parcela volta a ficar pendente. O lançamento sairá das despesas pagas.')+wide('Desfazer pagamento','undoPay('+i+')'))}
+function undo(i){let x=state.items[i];modal('Desfazer pagamento?',msg(meta(x).linked?'A parcela volta a ficar pendente. O lançamento original permanece no histórico.':'A parcela volta a ficar pendente. O lançamento sairá das despesas pagas.')+wide('Desfazer pagamento','undoPay('+i+')'))}
 // Sem o pagamento que quitou tudo, a dívida deixa de estar quitada.
 const reopenPlan=x=>{const d=x[6]&&state.plans.find(d=>d.quit===x[6]);if(d)delete d.quit}
 function undoPay(i){let x=state.items[i];binSave(x[0],()=>{reopenPlan(x);if(meta(x).linked){x[6]=null;delete meta(x).linked}else state.items.splice(i,1)})}
-// Despesa criada por uma anotação de Minhas dívidas: some junto com ela, para o saldo e o gasto contarem a mesma história.
-const insideInvoice=x=>meta(x).from&&x[6]&&owedList().some(o=>o.log.some(l=>l.id===x[8].from))
-const tiedNote=()=>modal('Veio de Minhas dívidas',msg('Esta parcela veio dentro de uma fatura. Para voltar atrás, abra a dívida do cartão e desfaça a última anotação ou exclua a dívida.')+wide('Abrir Minhas dívidas','go(7)'))
-function removeItem(i){let x=state.items[i];if(insideInvoice(x))return tiedNote()
+// Despesa criada por uma anotação de Minhas dívidas some junto com ela, para o saldo e o gasto contarem a mesma história.
+function removeItem(i){let x=state.items[i]
  const o=meta(x).from&&owedList().find(o=>o.log.findIndex(l=>l.id===x[8].from&&!l.auto)>0)
  if(o)return owedLast(o).id===x[8].from?owedUndo(o.id):modal('Desfaça na ordem',msg('Há anotações mais novas nessa dívida. Desfaça primeiro a última, no histórico dela em Minhas dívidas.')+wide('Abrir Minhas dívidas','go(7)'))
- modal('Excluir lançamento?',row(esc(x[0]),money(sum(groupOf(x))))+msg((meta(x).buy?'A compra inteira sai, com as '+meta(x).count+' parcelas. ':'')+(meta(x).payGroup?'Só este lançamento será excluído. Os demais itens do holerite serão mantidos.':'O total será recalculado.')+(x[6]?schedule().some(t=>t.paid===i&&comesBack(t))?' A parcela volta para Minhas dívidas.':' A parcela não volta para Minhas dívidas. Quando você pagar, registre em Minhas despesas.':state.owed?.some(o=>o.log.some((l,j)=>(l.auto||!j)&&l.id===meta(x).from))?' A dívida não volta para Minhas dívidas. Quando você pagar, registre em Minhas despesas.':'')+(meta(x).bill?' O lançamento está vinculado a uma fatura. Confira o saldo depois.':''))+wide('Mover para lixeira','discard('+i+')'))}
+ modal('Excluir lançamento?',row(esc(x[0]),money(sum(groupOf(x))))+msg((meta(x).buy?'A compra inteira sai, com as '+meta(x).count+' parcelas. ':'')+(meta(x).payGroup?'Só este lançamento será excluído. Os demais itens do holerite serão mantidos.':'O total será recalculado.')+(x[6]?schedule().some(t=>t.paid===i&&comesBack(t))?' A parcela volta para Minhas dívidas.':' A parcela não volta para Minhas dívidas. Quando você pagar, registre em Minhas despesas.':state.owed?.some(o=>o.log.some(l=>l.auto&&l.id===meta(x).from))?' A dívida não volta para Minhas dívidas. Quando você pagar, registre em Minhas despesas.':'')+(meta(x).bill?' O lançamento está vinculado a uma fatura. Confira o saldo depois.':''))+wide('Mover para lixeira','discard('+i+')'))}
 function discard(i){const out=groupOf(state.items[i]);binSave(state.items[i][0],()=>{out.forEach(reopenPlan);state.items=state.items.filter(x=>!out.includes(x));rebill()})}
 function dropPlan(id){modal('Excluir dívida?',msg('Você pode manter os pagamentos no histórico ou excluir também as despesas já registradas.')+wide('Excluir só o compromisso','removePlan('+id+',false)')+small('Excluir também os pagamentos','removePlan('+id+',true)'))}
-function removePlan(id,all){let d=state.plans.find(x=>x.id===id),open=unpaid().some(t=>t.d.id===id);binSave(d.n,()=>{if(all||!state.items.some(x=>x[6]?.startsWith(id+'-')))reopenInvoices(x=>x[8].paidBy==='p'+id);const from=open&&owedList().find(o=>o.closed===id);const paid=round(state.items.filter(x=>x[6]?.startsWith(id+'-')).reduce((s,x)=>s+cashOut(x),0));if(from){delete from.closed;delete from.date;if(paid&&!all)from.log.push({id:unique(),date:today,v:Math.max(0,round(owedLast(from).v-paid)),deal:true})};state.plans=state.plans.filter(x=>x!==d);state.items=state.items.filter(x=>{if(!x[6]?.startsWith(id+'-'))return true;if(all)return false;x[6]=null;meta(x).settled=true;return true})})}
+function removePlan(id,all){let d=state.plans.find(x=>x.id===id),open=unpaid().some(t=>t.d.id===id);binSave(d.n,()=>{const from=open&&owedList().find(o=>o.closed===id);const paid=round(state.items.filter(x=>x[6]?.startsWith(id+'-')).reduce((s,x)=>s+x[1],0));if(from){delete from.closed;delete from.date;if(paid&&!all)from.log.push({id:unique(),date:today,v:Math.max(0,round(owedLast(from).v-paid)),deal:true})};state.plans=state.plans.filter(x=>x!==d);state.items=state.items.filter(x=>{if(!x[6]?.startsWith(id+'-'))return true;if(all)return false;x[6]=null;meta(x).settled=true;return true})})}
 function editPlan(id){let d=state.plans.find(x=>x.id===id),paid=schedule().filter(t=>t.d===d&&t.paid!=null),gone=d.card?0:Array.from({length:d.count},(_,j)=>plusMonths(d.date,j)).filter(s=>s<(d.auto||'')).length,min=Math.max(1,gone,...paid.map(t=>t.j+1))
  form('Editar dívida',kindPick('pkind',d.kind)+field('Nome da dívida','pn',d.n)+input('Valor das parcelas em aberto','pv',d.p,.01)+'<label>Quantidade total cadastrada<input id="pc" required type="number" min="'+min+'" max="1200" value="'+d.count+'"></label><label>Primeiro vencimento do cadastro<input required id="pd" type="date" min="'+(gone||paid.length?'1900-01-01':today)+'" max="2200-12-31" value="'+d.date+'" '+(gone||paid.length?'disabled':'')+'></label><p>As parcelas que já entraram em Despesas não mudam.</p>',()=>{if(d.date!==str('pd'))delete d.anchor;if(str('pkind'))d.kind=str('pkind');Object.assign(d,{n:str('pn'),p:val('pv'),date:str('pd'),count:val('pc')})})}
 function editGoal(){form('Meu sonho',field('Nome da meta','goalName',state.goalName||'Meu próximo sonho')+input('Meta em reais','g',state.goal,1)+input('Valor já guardado','s',state.saved),()=>{state.goalName=str('goalName');state.goal=val('g');state.saved=val('s')})}
@@ -133,8 +134,8 @@ function labelDelete(i){
    box.textContent=(type==='categoria'?'Categoria':'Subcategoria')+' excluída'+(temporary?' só nesta sessão.':'.')+(hasEntries?(k===7?' Dívidas transferidas para ':' Lançamentos transferidos para ')+target+'.':'')
  }
 }
-function bulk(k){if(k!==6)return;let items=state.items.map((x,i)=>[x,i]).filter(([x])=>x[2]===k&&counts(x)&&!meta(x).parts&&(shownOn(cashDate(x))&&inCategory(x[4],category)&&(!payment||x[5]===payment)))
- form('Reclassificar em grupo',sel('Nova categoria','bc',opts(roots()))+sel('Subcategoria','bcSub','')+'<p>As compras divididas são editadas individualmente.</p><div class="invoiceList">'+items.map(([x,i])=>'<label class="check"><input id="change'+i+'" type="checkbox">'+esc(x[0])+' · '+money(x[1])+'</label>').join('')+'</div>',()=>{for(let [z,i] of items)if($('#change'+i).checked)for(const x of groupOf(z)){x[4]=str('bcSub');if(x[5]===cc)remember(x[0],x[4])}category=''})
+function bulk(k){if(k!==6)return;let items=state.items.map((x,i)=>[x,i]).filter(([x])=>x[2]===k&&!meta(x).parts&&(shownOn(cashDate(x))&&inCategory(x[4],category)&&(!payment||x[5]===payment)))
+ form('Reclassificar em grupo',sel('Nova categoria','bc',opts(roots().filter(c=>!isOpeningBalance(c)||!items.some(([x])=>x[5]===cc))))+sel('Subcategoria','bcSub','')+'<p>As compras divididas são editadas individualmente.</p><div class="invoiceList">'+items.map(([x,i])=>'<label class="check"><input id="change'+i+'" type="checkbox">'+esc(x[0])+' · '+money(x[1])+'</label>').join('')+'</div>',()=>{for(let [z,i] of items)if($('#change'+i).checked)for(const x of groupOf(z)){x[4]=str('bcSub');if(x[5]===cc)remember(x[0],x[4])}category=''})
  pairCategory($('#bc'),$('#bcSub'),'')}
 function expanded(){return state.items.flatMap(x=>meta(x).parts?.map(([n,v])=>{let y=x.slice();y[4]=n;y[1]=v;y.original=x;return y})||[x])}
 function showMonth(i){
@@ -199,7 +200,7 @@ function split(i){
 const fromDebt=x=>!!meta(x).from||!!meta(x).auto||!!x[6]&&!meta(x).linked&&!x[7]
 function rows(a){let seen=new Set();return '<div class="history">'+(a.slice().reverse().sort((a,b)=>cashDate(b).localeCompare(cashDate(a))).map(y=>{if(y[8]?.forecast)return '<div class="receipt">'+row('<b>'+esc(y[0])+'</b><small>'+purchaseCaption(y)+' · '+esc(y[4])+'</small>',money(y[1]))+small('Ver dívida','go(7)')+'</div>'
  let x=y.original||y,i=state.items.indexOf(x);if(seen.has(x))return '';seen.add(x);let parts=meta(x).parts
- return '<div class="receipt"><div class="row"><span><b>'+esc(partName(x))+'</b><small>'+(x[5]===cc&&!isOpeningBalance(x[4])?(paidEarly(x)?'Fatura paga em ':'Fatura de ')+monthName(cashDate(x).slice(0,7))+' · compra em '+isoDay(x[3]):isoDay(x[3]))+(!parts&&x[0]===x[4]?'':' · '+esc(parts?'Dividida':x[4]))+(x[5]&&!isOpeningBalance(x[4])?' · '+esc(x[7]||x[5]):'')+'</small></span><strong>'+money(y.original&&category&&page===6?sum(a.filter(b=>b.original===x)):x[1])+'</strong></div>'+actions(...fromDebt(x)?[small('Excluir','removeItem('+i+')')]:[x[2]===6?small('Detalhes','detailsItem('+i+')'):'',small('Editar','entry('+x[2]+','+i+')'),x[2]===6?small('Dividir','split('+i+')'):'',small('Excluir','removeItem('+i+')')])+'</div>'}).join('')||'<p>Sem lançamentos para esta seleção.</p>')+'</div>'}
+ return '<div class="receipt"><div class="row"><span><b>'+esc(partName(x))+'</b><small>'+(x[5]===cc&&!isOpeningBalance(x[4])?'Fatura de '+monthName(cashDate(x).slice(0,7))+' · compra em '+isoDay(x[3]):isoDay(x[3]))+(!parts&&x[0]===x[4]?'':' · '+esc(parts?'Dividida':x[4]))+(x[5]&&!isOpeningBalance(x[4])?' · '+esc(x[7]||x[5]):'')+'</small></span><strong>'+money(y.original&&category&&page===6?sum(a.filter(b=>b.original===x)):x[1])+'</strong></div>'+actions(...fromDebt(x)?[small('Excluir','removeItem('+i+')')]:[x[2]===6?small('Detalhes','detailsItem('+i+')'):'',small('Editar','entry('+x[2]+','+i+')'),x[2]===6?small('Dividir','split('+i+')'):'',small('Excluir','removeItem('+i+')')])+'</div>'}).join('')||'<p>Sem lançamentos para esta seleção.</p>')+'</div>'}
 function detailsItem(i){
  const x=state.items[i]
  if(!x||x[2]!==6)return
@@ -302,8 +303,8 @@ function entry(k,i=-1,x={},message=''){
   if($('#billName').hidden)return $('#timesHint').textContent=''
   const c=fresh()||cardAt(str('cardName')),n=$('#times')?val('times'):1
   if(!c||!c.close||!c.due||!str('date')||!val('v')||n<1)return $('#timesHint').textContent=''
-  const due=dueFor(str('date'),c),all=Math.round(val('v')*100),rest=Math.floor(all/n)/100,first=(Math.floor(all/n)+all%n)/100
-  $('#timesHint').textContent=(n>1?n+' parcelas'+(first===rest?' de '+money(rest):': a primeira de '+money(first)+' e as outras de '+money(rest))+'. A primeira entra':'Entra')+' em Despesas na fatura de '+isoDay(due)+(due>=today?'. Até lá, fica em Minhas dívidas.':'.')
+  const due=state.bills.find(b=>b.id===group[0]?.[8]?.bill)?.date||dueFor(str('date'),c),all=Math.round(val('v')*100),rest=Math.floor(all/n)/100,first=(Math.floor(all/n)+all%n)/100
+  $('#timesHint').textContent=(n>1?n+' parcelas'+(first===rest?' de '+money(rest):': a primeira de '+money(first)+' e as outras de '+money(rest))+'. A primeira entra':'Entra')+' em Despesas na fatura de '+isoDay(due)+(due>today?'. Até lá, fica em Minhas dívidas.':'.')
  }
  $('dialog form').oninput=$('dialog form').onchange=hint;hint()
  let allow=''
@@ -331,7 +332,7 @@ function entry(k,i=-1,x={},message=''){
   state.items=state.items.filter(x=>!group.includes(x));state.items.splice(at,0,...list)
   item=list[0];rebill()
  }
- if(k===6){syncPlanCategory(item);period=cashDate(item).slice(0,7);category=payment='';if(page===12||item[5]===cc&&cardAt(item[7])){if(!cardFilter(item[7]))selectedCard='';invoicePeriod=period;const due=cashDate(item);if(item[5]===cc)nextNote='<b>Compra salva.</b> '+(due>=today?'Ela está em Minhas dívidas. '+(n>1?'A primeira parcela entra':'Ela entra')+' em Despesas na fatura de ':'Ela entrou em Despesas na fatura de ')+isoDay(due)+'.';return go(12)}}else revealIncome(item[3],t)
+ if(k===6){syncPlanCategory(item);period=cashDate(item).slice(0,7);category=payment='';if(page===12||item[5]===cc&&cardAt(item[7])){if(!cardFilter(item[7]))selectedCard='';invoicePeriod=period;const due=cashDate(item);if(item[5]===cc)nextNote='<b>Compra salva.</b> '+(due>today?'Ela está em Minhas dívidas. '+(n>1?'A primeira parcela entra':'Ela entra')+' em Despesas na fatura de ':'Ela entrou em Despesas na fatura de ')+isoDay(due)+'.';return go(12)}}else revealIncome(item[3],t)
  go(k)}}
 const distance=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b))/86400000
 function near(a,b){return a[2]===b[2]&&a[1]===b[1]&&distance(a[3],b[3])<=3&&(!a[7]||!b[7]||a[7]===b[7])}

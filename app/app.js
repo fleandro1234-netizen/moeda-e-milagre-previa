@@ -46,7 +46,7 @@ $('form').onsubmit=e=>{e.preventDefault();state.name=str('person');go(0)}}
 function render(){
 bootMessage()
 if(!state.name)return welcome()
-monthEntries=state.items.filter(x=>counts(x)&&cashDate(x).startsWith(month)).concat(expectedCardItems().filter(x=>x[3].startsWith(month)));inc=sum(monthEntries.filter(x=>x[2]===5));exp=sum(monthEntries.filter(x=>x[2]===6));result=round(inc-exp)
+monthEntries=state.items.filter(x=>cashDate(x).startsWith(month)).concat(expectedCardItems().filter(x=>x[3].startsWith(month)));inc=sum(monthEntries.filter(x=>x[2]===5));exp=sum(monthEntries.filter(x=>x[2]===6));result=round(inc-exp)
 $('nav').innerHTML=names.slice(0,5).map((n,i)=>btn(n,'go('+i+')',i===(page>4?1:page)?'active':'',i)).join('')
 $('main').innerHTML='<div class="row intro"><div>'+tag((personal?'Pessoal · ':'Exemplo · ')+new Date(today+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))+'<h1>'+(page?names[page]:'Olá, '+esc(state.name)+'!')+'</h1></div>'+pageControls()+'</div>'+(pageHint[page]?'<p class="muted">'+pageHint[page]+'</p>':'')+(savedNote?card('<p>'+savedNote+'</p>'):'')+content()+note
 if(page===5)refreshIncome();if(page===6)report();if(page===15&&!/(R\$|••••)/.test($("main").textContent))$(".pageTools button:not(.backX)")?.remove()}
