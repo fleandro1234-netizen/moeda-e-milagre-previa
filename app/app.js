@@ -133,3 +133,23 @@ function freeLessons(){return '<div class="grid">'+card(tag('Bíblia e dinheiro 
 
 function purchase(){return card(head('Como fica meu orçamento?')+input('Preço total em reais','price','',.01)+'<label>Parcelas sem juros<input type="number" id="months" min="1" max="60" value="1"></label>'+btn('Simular compra','buy()','dark')+'<div id="buy"></div>')}
 function buy(){let m=val('months'),p=val('price');$('#buy').innerHTML=m>=1&&m<=60&&Number.isInteger(m)&&p>0?row('Cada parcela',money(p/m))+row('Resultado mensal após a parcela',money(forecastResult(month)-p/m))+'<p>Usa os valores de Planejamento. A simulação não altera seu saldo.</p>'+btn('Editar estimativas','editBudget()'):'Confira o valor e use de 1 a 60 parcelas inteiras.'}
+// Valor em reais digitado com ponto de milhar: 1.500 vale mil e quinhentos, não um e cinquenta.
+// O ponto sai do campo quando o terceiro algarismo entra; o envio do formulário confere de novo.
+// O campo entrega o mesmo texto para vírgula e para ponto: vale a última tecla de separação, e vírgula é centavo.
+// O ponto que já estava no campo antes de a pessoa mexer também é de centavos, e fica.
+const moneyField='input[type=number][step$=".01"]',centsDot=new WeakMap(),lastShown=new WeakMap(),appZero=new WeakSet()
+function plainMoney(el){
+ if(!el.matches(moneyField)||!/^-?0*[1-9]\d*\.\d{3}$/.test(el.value))return false
+ if(centsDot.get(el))return false
+ el.value=el.value.replace('.','');return true}
+// Antes de cada tecla: o campo que não está como a última tecla deixou foi preenchido pelo aplicativo.
+document.addEventListener('beforeinput',e=>{const el=e.target
+ if(el.matches(moneyField)&&lastShown.get(el)!==el.value){centsDot.set(el,el.value.includes('.'));lastShown.set(el,el.value);if(el.value==='0')appZero.add(el)}},true)
+document.addEventListener('input',e=>{const el=e.target,sep=(e.data||'').replace(/[^.,]/g,'').slice(-1)
+ if(!el.matches(moneyField))return
+ if(sep)centsDot.set(el,sep===',')
+ // Campo que o aplicativo abriu só com 0 e o cursor antes do zero: a primeira tecla fica no lugar do zero.
+ // O zero que sobra de um valor que a pessoa apagou é dela, e fica.
+ if(appZero.has(el)&&!e.isComposing&&/^[1-9]/.test(e.data)&&el.value===e.data+'0')el.value=e.data
+ appZero.delete(el);plainMoney(el);lastShown.set(el,el.value)},true)
+document.addEventListener('submit',e=>{if([...e.target.elements].filter(plainMoney).length&&!e.target.reportValidity()){e.preventDefault();e.stopImmediatePropagation()}},true)

@@ -82,7 +82,7 @@ function registerCard(i=-1,cb=null){resumeEntry=cb
  Object.assign(c,{n,close:val('day0'),due:val('day1'),archived:false,sample:false});selectedCard=n;if(typeof resumeEntry==='function'){let cb=resumeEntry;resumeEntry=null;cb(n)}else go(12)}}
 function deleteCard(i){modal('Excluir cartão?',msg('O cartão sai da lista de novos lançamentos. As faturas, parcelas e compras anteriores continuam no histórico.')+wide('Confirmar exclusão','archiveCard('+i+')'))}
 function archiveCard(i){let c=state.cards[i];selectedCard='';binSave(c.n,()=>{if([...state.bills,...state.plans].some(b=>b.card===c.n)||state.items.some(x=>x[7]===c.n))c.archived=true;else state.cards.splice(i,1)})}
-const modesBill=['Em aberto','Pagamento integral','Pagamento mínimo','Pagamento parcial','Não paga'],dateInput=(id,v)=>'<label>Vencimento<input id="'+id+'" required type="date" value="'+v+'"></label>'
+const modesBill=['Em aberto','Pagamento integral','Pagamento mínimo','Pagamento parcial','Não paga'],dateInput=(id,v)=>'<label>Vencimento<input id="'+id+'" required type="date" min="1900-01-01" max="2200-12-31" value="'+v+'"></label>'
 function defaultDue(n){let c=cardAt(n);if(!c)return today;let m=monthShift(month,(today>dayIn(month,c.close)?1:0)+(c.due<=c.close?1:0));return dayIn(m,c.due)}
 function billForm(i=-1){
  if(i<0&&!cardList().length)ensureInvoiceCard('Cartão de crédito',today)

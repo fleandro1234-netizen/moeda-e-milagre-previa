@@ -25,6 +25,7 @@ function profile(){return '<div class="grid">'+card(head(esc(state.name))+tag(pe
 function preferences(){form('Como você recebe?','<p>Selecione uma ou mais fontes de renda.</p>'+sources.map((s,i)=>'<label class="check"><input type="checkbox" id="source'+i+'" '+(state.sources.includes(s)?'checked':'')+'>'+s+'</label>').join(''),()=>{state.sources=sources.filter((s,i)=>$('#source'+i).checked)})}
 const keyFor=(k,x)=>k==='items'?meta(x).id:x.id
 function binSave(title,fn){
+ state.items.forEach(meta)
  const keys=['items','plans','cards','bills'],before=keys.map(k=>copy(state[k])),changes=[]
  fn()
  keys.forEach((k,j)=>{let after=new Map(state[k].map(y=>[keyFor(k,y),y]));for(let a of before[j]){let b=after.get(keyFor(k,a))||null;if(!same(a,b))changes.push({k,a,b:copy(b)})}})
@@ -44,7 +45,7 @@ function discard(i){binSave(state.items[i][0],()=>state.items.splice(i,1))}
 function dropPlan(id){modal('Excluir dívida?',msg('Você pode manter os pagamentos no histórico ou excluir também as despesas já registradas.')+wide('Excluir só o compromisso','removePlan('+id+',false)')+small('Excluir também os pagamentos','removePlan('+id+',true)'))}
 function removePlan(id,all){let d=state.plans.find(x=>x.id===id);binSave(d.n,()=>{state.plans=state.plans.filter(x=>x!==d);state.items=state.items.filter(x=>{if(!x[6]?.startsWith(id+'-'))return true;if(all)return false;x[6]=null;return true})})}
 function editPlan(id){let d=state.plans.find(x=>x.id===id),paid=schedule().filter(t=>t.d===d&&t.paid!=null),min=Math.max(1,...paid.map(t=>t.j+1))
- form('Editar dívida',field('Categoria da dívida','pn',d.n)+input('Valor das parcelas em aberto','pv',d.p,.01)+'<label>Quantidade total cadastrada<input id="pc" required type="number" min="'+min+'" max="1200" value="'+d.count+'"></label><label>Primeiro vencimento do cadastro<input required id="pd" type="date" value="'+d.date+'" '+(paid.length?'disabled':'')+'></label><p>Os pagamentos já confirmados ficam preservados.</p>',()=>{if(d.date!==str('pd'))delete d.anchor;Object.assign(d,{n:str('pn'),p:val('pv'),date:str('pd'),count:val('pc')})})}
+ form('Editar dívida',field('Categoria da dívida','pn',d.n)+input('Valor das parcelas em aberto','pv',d.p,.01)+'<label>Quantidade total cadastrada<input id="pc" required type="number" min="'+min+'" max="1200" value="'+d.count+'"></label><label>Primeiro vencimento do cadastro<input required id="pd" type="date" min="1900-01-01" max="2200-12-31" value="'+d.date+'" '+(paid.length?'disabled':'')+'></label><p>Os pagamentos já confirmados ficam preservados.</p>',()=>{if(d.date!==str('pd'))delete d.anchor;Object.assign(d,{n:str('pn'),p:val('pv'),date:str('pd'),count:val('pc')})})}
 function editGoal(){form('Meu sonho',field('Nome da meta','goalName',state.goalName||'Meu próximo sonho')+input('Meta em reais','g',state.goal,1)+input('Valor já guardado','s',state.saved),()=>{state.goalName=str('goalName');state.goal=val('g');state.saved=val('s')})}
 function deleteGoal(){modal('Excluir meta?',msg('Os lançamentos não serão alterados. A meta será apagada definitivamente.')+wide('Excluir meta','state.goal=state.saved=0;state.goalName=\'\';go(10)'))}
 let labelKind=6

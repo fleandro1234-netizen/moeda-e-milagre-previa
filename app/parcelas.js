@@ -62,7 +62,7 @@ function dueBox(per,c,p,skipCredit=false){
  return a.length?card(tag('Por vencimento')+head('Parcelas do período')+row('Ainda a pagar',money(totalDue(a.filter(x=>x.paid==null))))+'<div class="dueList">'+a.map(lineDue).join('')+'</div><small>Só as confirmadas entram nos gastos, na data do pagamento.</small>'):''}
 function confirmDue(id,j){
  let x=unpaid().find(t=>t.d.id===id&&t.j===j);if(!x)return go(page)
- let matches=state.items.map((a,i)=>[a,i]).filter(([a])=>a[2]===6&&!a[6]&&a[1]===x.d.p&&a[3].startsWith(x.date.slice(0,7)))
+ let matches=state.items.map((a,i)=>[a,i]).filter(([a])=>a[2]===6&&!a[6]&&a[1]===x.d.p&&[x.date.slice(0,7),month].includes(a[3].slice(0,7)))
  modal('Confirmar pagamento',row(esc(x.d.n),money(x.d.p))+'<form>'+(matches.length?'<p class="info">Já existe uma despesa desse valor. Vincule o pagamento para evitar duplicidade.</p>'+sel('Lançamento','existing',matches.map(([a,i])=>opt(String(i),a[0]+' · '+isoDay(a[3]),'')).join('')+opt('','Criar nova despesa','-'),'toggleFields()'):'')+'<div id="newPay"><label>Pago em<input type="date" id="when" max="'+today+'" value="'+(x.date>today?today:x.date)+'" required></label>'+sel('Forma de pagamento','method',opts(methods,x.d.card?cc:'Pix'))+'</div>'+btn('Confirmar pagamento','','gold wide')+'</form>')
  toggleFields()
  $('dialog form').onsubmit=e=>{e.preventDefault();if(!unpaid().some(y=>y.key===x.key))return go(page)
