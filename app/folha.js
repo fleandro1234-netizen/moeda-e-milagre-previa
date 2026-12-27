@@ -95,6 +95,7 @@ function payReview(data={date:today,gross:'',net:'',category:incomeTypes[0],rows
      if(!state.labels[6].includes(r.category))state.labels[6].push(r.category)
      if(index!=null){
        const x=state.items[index]
+       if(meta(x).auto){x[3]=date;delete x[8].auto}
        x[4]=r.category;x[5]=payMethod;meta(x).payGroup=group
        if(key&&!x[6])linkPayment(index,key)
      }else state.items.push([r.name,r.value,6,date,r.category,payMethod,key||null,null,{id:unique(),payGroup:group,linked:!!key}])
@@ -117,7 +118,9 @@ function payMatches(date,gross,net,rows){
    const debt=r.category==='Dívidas'||/consignad|emprestimo|financiamento/.test(payNorm(r.name))
    const plans=debt?due.filter(t=>t.d.p===r.value&&t.paid==null):[]
    for(const t of plans)choice('Quitar parcela · '+t.d.n+' · '+(t.j+1)+'/'+t.d.count,{key:t.key})
-   for(const {x,index} of list){
+   // a parcela que já entrou sozinha no vencimento do mês seguinte também serve, para o desconto não repetir o gasto
+   const posted=debt?due.filter(t=>t.paid!=null&&state.items[t.paid][8]?.auto&&!list.some(l=>l.index===t.paid)).map(t=>({x:state.items[t.paid],index:t.paid})):[]
+   for(const {x,index} of [...list,...posted]){
      if(x[2]!==6||x[1]!==r.value||x[5]===cc||meta(x).bill||meta(x).parts)continue
      const desc=x[0]+' · '+isoDay(x[3])
      choice('Usar '+desc+(x[6]?' (parcela paga)':''),{index})

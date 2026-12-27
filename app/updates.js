@@ -130,7 +130,7 @@ function upgradeLabels(){
 }
 function manage(){
  const k=labelKind,list=state.labels[k]
- const tabs=actions(...[6,5].map(n=>btn(n===6?'Despesas':'Receitas','labelKind='+n+';go(13)',k===n?'dark':'')))
+ const tabs=actions(...[6,5,7].map(n=>btn(n===6?'Despesas':n===5?'Receitas':'Dívidas','labelKind='+n+';go(13)',k===n?'dark':'')))
  function line(s,child=false){
    let i=list.indexOf(s)
    return '<div class="row line '+(child?'childLabel':'')+'"><span>'+esc(child?s.split(sep).at(-1):s)+'</span>'+actions(small('Editar','labelEdit('+i+')'),small('Excluir','labelDelete('+i+')'))+'</div>'

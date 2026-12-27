@@ -71,7 +71,7 @@ function cardsPage(){
  const picker=cardList().length>1?sel('Cartão','chooseCard',opt('','Todos os cartões',selectedCard)+opts(cardList(),selectedCard),'selectedCard=this.value;go(12)'):''
  const chooser='<div class="billMonth"><button aria-label="Mês anterior" onclick="cardMonth(monthShift(invoicePeriod,-1))">‹</button><label>Mês da fatura<input type="month" value="'+m+'" onchange="if(this.value)cardMonth(this.value)"></label><button aria-label="Próximo mês" onclick="cardMonth(monthShift(invoicePeriod,1))">›</button></div>'
  const left=round(owedList().filter(o=>o.k==='cartao'&&owedCounts(o)).reduce((s,o)=>s+owedNow(o),0))
- const summary=card(picker+(cardList().length?'':'<p>Cadastre o cartão para cada compra entrar no mês em que a fatura vence.</p>'+gold('Cadastrar cartão','registerCard()'))+gold('Registrar compra','entry(6,-1,{pay:cc})')+chooser+
+ const summary=card((cardList().length?'':'<p>Registre o cartão para cada compra entrar no mês em que a fatura vence.</p>')+gold('Registrar cartão','registerCard()')+'<p></p>'+btn('Registrar despesa no cartão','entry(6,-1,{pay:cc})','dark wide')+picker+chooser+
  tag((bills.length?'Fatura de ':'Compras de ')+monthName(m))+'<div class="summary">'+money(cardMonthTotal(m))+'</div>'+
  (bills.some(b=>!b.auto)&&a.some(x=>!x[8]?.bill)?row('Ainda sem vínculo com a fatura',money(sum(a.filter(x=>!x[8]?.bill)))):'')+
  (future.length?'<small>Inclui '+money(sum(future))+' em parcelas previstas.</small>':'')+
@@ -80,7 +80,7 @@ function cardsPage(){
  (categories.length?'<details><summary>Por categoria</summary>'+allCats().map(c=>{let v=sum(categories.filter(x=>x[4]===c));return v?row(esc(c),money(v)):''}).join('')+'</details>':'')+
  openInvoices().filter(v=>cardFilter(v.card)&&v.date.startsWith(m)).map(v=>'<div class="receipt">'+row(esc(v.card),'Vence em '+isoDay(v.date))+invoiceButtons(v)+'</div>').join('')+
  (left?row('Ficou sem pagar',money(left))+small('Ver em Minhas dívidas','go(7)'):'')+
- '<details'+(cardList().length?'':' open')+'><summary>Mais opções</summary>'+actions(cardList().length?btn('Cadastrar ou editar cartão','manageCards()'):'',btn('Não paguei a fatura inteira',"owedForm('cartao')"),btn('Parcelas futuras','go(8)'))+'</details>')
+ '<details'+(cardList().length?'':' open')+'><summary>Mais opções</summary>'+actions(cardList().length?btn('Editar ou excluir cartão','manageCards()'):'',btn('Não paguei a fatura inteira','owedForm()'),btn('Parcelas futuras','go(8)'))+'</details>')
  return '<div class="grid"><div>'+summary+'</div>'+card(head('Compras da fatura')+(a.length?'<small>Altere a categoria diretamente na lista.</small>':'')+cardPurchases(a.concat(future)))+'</div>'
 }
 function manageCards(){modal('Meus cartões',state.cards.map((c,i)=>row(esc(c.n)+(c.archived?' · arquivado':''),'Fecha '+c.close+' · Vence '+c.due)+actions(small('Editar','registerCard('+i+')'),c.archived?small('Reativar','state.cards['+i+'].archived=false;go(12)'):small('Excluir','deleteCard('+i+')'))).join('')+gold('Novo cartão','registerCard()'))}

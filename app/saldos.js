@@ -1,36 +1,44 @@
-// Dívida sem parcela certa: cartão não pago inteiro, cheque especial e valor em aberto.
+// Dívida sem parcela certa: cartão não pago inteiro e valor em aberto.
 // state.owed=[{id,k,n,date,limit,old,unknown,guar,closed,log:[{id,date,v,paid,fee,more,was,deal}]}]
 // O lançamento que uma anotação cria em Despesas guarda o id dela em x[8].from, para desfazer os dois juntos.
-// k: 'cartao' | 'limite' | 'aberta'. Vale sempre a última anotação: o saldo novo substitui o antigo, nunca soma.
+// k: 'cartao' | 'aberta'. Vale sempre a última anotação: o saldo novo substitui o antigo, nunca soma.
 // old: parte do cartão que ainda não está em Despesas. Ela vira gasto quando é paga; o resto já foi gasto antes.
 // O aplicativo não calcula juros: usa o que a pessoa lê no banco ou na fatura.
-const owedKinds={cartao:'Cartão de crédito',limite:'Cheque especial',aberta:'Sem parcela certa'}
+const owedKinds={cartao:'Cartão de crédito',aberta:'Sem parcela certa'}
 const owedList=()=>state.owed??=[]
 const owedOf=id=>owedList().find(o=>o.id===id)
 const owedLast=o=>o.log.at(-1)
 const owedNow=o=>o.closed||o.unknown?0:owedLast(o).v
 const owedCounts=o=>!o.guar&&!o.unknown&&!o.closed
 const owedTotal=()=>round(owedList().filter(owedCounts).reduce((s,o)=>s+owedNow(o),0))
-// Só entra no compromisso do mês o que tem data naquele mês. Cheque especial não tem data.
+// Só entra no compromisso do mês o que tem data naquele mês.
 const owedDue=m=>round(owedList().filter(o=>owedCounts(o)&&o.date?.startsWith(m)).reduce((s,o)=>s+owedNow(o),0))
-// O que saiu do bolso naquele mês. Compra nova da fatura fica fora: já está nos gastos de cada mês.
-const owedPaid=m=>round(owedList().reduce((s,o)=>s+o.log.reduce((t,x,j)=>!j||!x.date.startsWith(m)?t:
- t+(o.k==='limite'?x.fee||0:o.k==='cartao'?Math.min(x.paid||0,round(o.log[j-1].v+(x.fee||0))):x.paid||0),0),0))
+// Vencimento que entrou sozinho em Despesas e a pessoa excluiu: não saiu do bolso, então não conta como pago.
+const owedSkip=(o,x)=>x.auto&&!state.items.some(i=>meta(i).from===x.id)?o.k==='cartao'?Math.min(x.was?.old||0,x.paid||0):x.paid||0:0
+// O que saiu do bolso em cada anotação. Compra nova da fatura fica fora: já está nos gastos de cada mês.
+// Fatura anotada aqui e paga em parte: as compras dela não contam mais, então vale tudo o que foi pago.
+function owedOut(o,x,j){
+ const paid=round((x.paid||0)-owedSkip(o,x)),tied=state.items.some(i=>i[8]?.paidBy===x.id)
+ if(!j)return tied||state.items.some(i=>i[8]?.from===x.id&&!i[6])?paid:0
+ return o.k==='cartao'&&!(tied&&x.v)?Math.min(paid,round(o.log[j-1].v+(x.fee||0))):paid
+}
+const owedPaid=m=>round(owedList().reduce((s,o)=>s+o.log.reduce((t,x,j)=>x.date.startsWith(m)?t+owedOut(o,x,j):t,0),0))
 const owedMonth=m=>round(owedDue(m)+owedPaid(m))
 const owedNumber=(label,id,v='',hint='')=>input(label,id,v,0)+(hint?'<small>'+hint+'</small>':'')
-const owedDate=(label,v='')=>'<label>'+label+'<input type="date" id="odue" min="2000-01-01" max="2200-12-31" value="'+esc(v)+'"></label>'
+const owedDate=(label,v='',must=false)=>'<label>'+label+'<input type="date" id="odue" min="'+(must?today+'" required':'2000-01-01"')+' max="2200-12-31" value="'+esc(v)+'"></label>'
 const owedFree=(label,id)=>'<label>'+label+'<input inputmode="decimal" type="number" min="0" max="9999999" step=".01" id="'+id+'"></label>'
 const owedAll='<label class="check"><input type="checkbox" id="oquit">Com esse pagamento a dívida acabou, mesmo com desconto</label>'
 const owedYes=(label,id,yes,no)=>sel(label,id,opt('','Escolha uma opção','')+opt('1',yes,'-')+opt('0',no,'-'))
-const owedAsk=k=>k==='limite'?owedYes('O que você gastou com esse dinheiro já está em Despesas aqui no aplicativo?','olist','Sim, eu anotei os gastos','Não, não anotei esses gastos aqui')
- :owedYes('As compras dessa fatura já estão em Despesas aqui no aplicativo?','olist','Sim, eu anotei as compras','Não, não anotei essas compras aqui')
+const owedAsk=()=>owedYes('As compras dessa fatura já estão em Despesas aqui no aplicativo?','olist','Sim, eu anotei as compras','Não, não anotei essas compras aqui')
 // Parcela já cadastrada que veio dentro da fatura: vira gasto agora e sai das parcelas, sem dinheiro sair do bolso.
-const owedNext=()=>state.plans.filter(d=>!d.bill).map(d=>unpaid().find(t=>t.d.id===d.id)).filter(Boolean)
+const owedNext=()=>state.plans.filter(d=>!d.bill&&(d.card||!d.kind||debtOrigin(d.kind)==='Cartão de crédito')).map(d=>unpaid().find(t=>t.d.id===d.id)).filter(Boolean)
 const owedParts=()=>owedNext().map((t,i)=>'<label class="check"><input type="checkbox" id="opar'+i+'">A parcela '+(t.j+1)+' de '+t.d.count+' de '+esc(t.d.n)+' ('+money(t.d.p)+') veio nessa fatura</label>').join('')
 const owedPicked=()=>owedNext().filter((t,i)=>$('#opar'+i)?.checked)
 function owedTakeParts(name,from,date){
  for(const t of owedPicked())state.items.push([t.d.n+' · '+(t.j+1)+'/'+t.d.count,partCost(t.d,t.d.p),6,date,t.d.cat,cc,t.key,name,{id:unique(),cash:0,from}])
 }
+// Toda dívida tem dia para sair do caixa, de hoje em diante. O que já passou é despesa.
+const owedAhead=()=>str('odue')>=today||owedSay('Escolha o dia em que você vai pagar, de hoje em diante. O que já está atrasado você lança direto em Minhas despesas.')
 const owedSay=t=>{$('#oerr').textContent=t}
 
 // Fatura em aberto: compras anotadas num cartão que ainda não foram pagas. No dia do vencimento ela sai das dívidas.
@@ -69,10 +77,10 @@ function unpayInvoice(i){const b=state.bills[i];if(b?.auto)reopenInvoices(x=>x[8
 const invoiceAt=(i,date)=>openInvoices().find(v=>v.card===state.cards[i]?.n&&v.date===date)
 function payInvoice(i,date){
  const v=invoiceAt(i,date);if(!v)return go(page)
- modal('Já paguei a fatura',row(esc(v.card),money(v.v))+'<form><label>Pago em<input type="date" id="when" required min="'+v.items.map(x=>x[3]).sort().at(-1)+'" max="'+today+'" value="'+today+'"></label><small>As compras entram em Despesas no mês desse pagamento.</small>'+btn('Confirmar pagamento','','gold wide')+'</form>')
+ modal('Já paguei a fatura',row(esc(v.card),money(v.v))+'<form><label>Pago em<input type="date" id="when" required min="'+v.items.map(x=>x[3]).sort().at(-1)+'" max="'+today+'" value="'+today+'"></label><small>As compras entram em Despesas no mês desse pagamento.</small>'+btn('Salvar pagamento','','gold wide')+'</form>')
  $('dialog form').onsubmit=e=>{e.preventDefault();settleInvoice(v,str('when'));go(page)}}
 const invoiceButtons=v=>{const at='('+state.cards.findIndex(c=>c.n===v.card)+",'"+v.date+"')";return actions(btn('Já paguei','payInvoice'+at,'dark'),btn('Não vou pagar inteira','shortInvoice'+at,'link'))}
-const shortInvoice=(i,date)=>owedForm('cartao',invoiceAt(i,date))
+const shortInvoice=(i,date)=>owedForm(invoiceAt(i,date))
 function invoiceCards(){
  const all=openInvoices(),loose=looseItems()
  return [...new Set(all.map(v=>v.card))].map(name=>{
@@ -103,66 +111,114 @@ function wireInvoices(list,name,fill,pick){
  return chosen
 }
 
+// Um formulário só, como o de despesa. Pergunta a mais só aparece quando, sem ela, a conta sairia errada.
+// As categorias de dívida ficam em state.labels[7], ao lado das de receita (5) e de despesa (6): dá para criar, editar e excluir.
+const debtKinds=['Cartão de crédito','Empréstimo','Financiamento','Carnê ou crediário','Acordo','Parente ou amigo','Imposto','Outra']
+const debtHints={
+ 'Cartão de crédito':'É a fatura que ficou sem pagar. Compra nova no cartão você anota em Minhas despesas.'}
+// Qual categoria de fábrica é esta, mesmo que a pessoa tenha trocado o nome dela.
+const debtOrigin=c=>debtKinds.find(s=>categoryDestination(7,s)===c)
+const debtTag=o=>o.kind?esc(o.kind)+' · ':''
+const kindPick=(id,v)=>sel('Categoria',id,(state.labels[7].includes(v)?'':opt('','Sem categoria',''))+opts(state.labels[7],v))
 function newDebt(i=-1){
  if(i>=0)return partsDebt(i)
- modal('Cadastrar dívida','<p>O que você está devendo?</p>'+
-  wide('Tem parcelas: empréstimo, financiamento, carnê, acordo','partsDebt()')+
-  wide('Cartão de crédito: comprei parcelado','entry(6,-1,{pay:cc})')+
-  wide('Cartão de crédito: não paguei a fatura inteira',"owedForm('cartao')")+
-  wide('Cartão de crédito: o banco parcelou a fatura',"partsDebt(-1,'',null,'fatura')")+
-  wide('Cheque especial: minha conta está no vermelho',"owedForm('limite')")+
-  wide('Não tem parcela certa: conta atrasada, parente, fiado, imposto',"owedForm('aberta')")+
-  '<p class="muted">Conta de todo mês que está em dia, como luz e aluguel, não é dívida. Ela entra em Despesas quando você paga.</p>')}
+ const list=invoiceChoices(),known=new Set(list.flatMap(v=>v.items))
+ // Há compra recente no crédito fora das faturas da lista? Só nesse caso é preciso perguntar se as compras já foram anotadas.
+ const noted=state.items.some(x=>x[2]===6&&[cc,'Não informado'].includes(x[5])&&!known.has(x)&&!isOpeningBalance(x[4])&&x[3]>=plusMonths(today,-3))
+ modal('Cadastrar dívida','<form>'+sel('Categoria','cat',opt('','Escolha uma opção','')+opts(state.labels[7],'')+opt('+','Criar categoria…',''),'showCustom()')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div><small id="khint" hidden></small>'+
+  (list.length?sel('Qual fatura?','oinv',opt('','Escolha uma opção','')+list.map((v,i)=>opt(String(i),v.card+' · vence em '+isoDay(v.date)+' · '+money(v.v),'-')).join('')+opt('-','Outra fatura','')):'')+
+  '<label>Para quem você deve?<input id="on" maxlength="36" placeholder="Ex.: banco, loja, parente"></label>'+
+  '<label>Quantas parcelas faltam?<input id="count" type="number" inputmode="numeric" min="1" max="1200" required value="1"></label><small id="chint"></small>'+
+  owedFree('Quanto você deve hoje? (R$)','oval')+owedDate('Quando você vai pagar?')+owedAsk()+owedFree('Quanto era a dívida antes de parcelar? (R$)','before')+
+  '<div id="calc"></div><small id="dhint"></small><p id="oerr" role="alert"></p>'+gold('Confirmar e salvar','')+'</form>')
+ const f=$('dialog form'),label=(id,t)=>{$('#'+id).closest('label').firstChild.data=t},show=(id,on)=>{$('#'+id).closest('label').hidden=$('#'+id).disabled=!on}
+ let filled=''
+ const warned=new Set(),warn=(id,t)=>!warned.has(id)&&(warned.add(id),owedSay(t),true)
+ const read=()=>{
+  const fresh=str('cat')==='+',kind=fresh?str('custom'):str('cat'),origin=fresh?null:debtOrigin(kind),k=origin==='Cartão de crédito'?'cartao':'aberta'
+  const n=val('count'),chosen=k==='cartao'?list[$('#oinv')?.value]:null
+  const ask=k==='cartao'&&!chosen&&noted&&(!list.length||str('oinv')==='-')
+  return {fresh,kind,origin,k,n,chosen,ask,was:chosen||ask&&str('olist')==='1'}
+ }
+ f.oninput=()=>{
+  const {origin,k,n,chosen,ask,was}=read(),many=n>1
+  $('#khint').textContent=debtHints[origin]||'';$('#khint').hidden=!debtHints[origin]
+  if(list.length)show('oinv',k==='cartao')
+  show('on',!chosen);label('on',k==='cartao'?'Qual cartão?':'Para quem você deve?')
+  $('#chint').textContent=many?'Conte só as que ainda vão vencer. O que está atrasado você lança direto em Minhas despesas.':k==='cartao'?'Se o banco não parcelou a fatura, deixe 1.':'Se não é parcelada, deixe 1.'
+  label('oval',many?'Valor de cada parcela (R$)':k==='cartao'?'Quanto falta pagar da fatura? (R$)':'Quanto você deve hoje? (R$)')
+  label('odue',many?'Próximo vencimento':'Quando você vai pagar?')
+  show('olist',ask);show('before',ask&&many&&str('olist')==='1')
+  // escolheu a fatura: o valor dela já entra, e some se virar parcela ou outra fatura
+  if($('#oval').value===filled){filled=chosen&&!many?String(chosen.v):'';$('#oval').value=filled}
+  $('#calc').innerHTML=many&&val('oval')?row('Total a pagar',money(val('oval')*n))+(str('odue')?row('Última parcela',isoDay(plusMonths(str('odue'),n-1))):''):''
+  $('#dhint').textContent=many?'Cada parcela entra sozinha em Minhas despesas no dia do vencimento.':was?'Nesse dia, sai das dívidas. As compras já estão em Minhas despesas.':'Nesse dia, entra sozinha em Minhas despesas.'
+ }
+ f.oninput()
+ f.onsubmit=e=>{e.preventDefault()
+  const {fresh,kind,k,n,chosen,ask,was}=read(),v=val('oval'),name=chosen?chosen.card:str('on')||kind
+  if(!kind)return owedSay(fresh?'Digite o nome da categoria.':'Escolha a categoria.')
+  if(fresh&&(kind.includes('›')||kind==='+'||state.labels[7].some(s=>s.toLocaleLowerCase()===kind.toLocaleLowerCase())))return owedSay('Essa categoria já existe ou tem um sinal que não pode usar.')
+  if(k==='cartao'&&list.length&&!str('oinv'))return owedSay('Escolha qual é a fatura.')
+  if(ask&&!str('olist'))return owedSay('Responda se as compras já estão em Despesas.')
+  // o aplicativo controla o caixa: só entra dívida que vai ser paga, com valor e data
+  if(v<=0)return owedSay(n>1?'Digite o valor de cada parcela.':'Digite quanto você deve.')
+  if(!owedAhead())return
+  if(n>1&&ask&&was&&val('before')<=0)return owedSay('Digite quanto era a dívida antes de parcelar.')
+  const key=JSON.stringify([merchant(name),k,n,n>1?v:0])
+  const twin=n>1?unpaid().some(t=>merchant(t.d.n)===merchant(name)&&t.d.p===v):owedList().some(q=>q.k===k&&!q.closed&&(owedNow(q)||q.unknown)&&merchant(q.n)===merchant(name))
+  if(twin&&warn(key,'Você já cadastrou uma dívida com esse nome. Salve de novo só se for outra.'))return
+  if(fresh)state.labels[7].push(kind)
+  if(n>1){
+   const d={n:name,kind,p:v,count:n,date:str('odue'),cat:categoryDestination(6,'Dívidas')||allCats()[0],id:++state.counter}
+   // compras já contadas em Despesas: só o que passar desse valor é gasto novo
+   if(was)d.base=chosen?.v??val('before')
+   if(chosen)settleInvoice(chosen,chosen.date,'p'+d.id)
+   state.plans.push(d);planMonth=period=d.date.slice(0,7);category=payment=''
+  }else{
+   const o={id:unique(),k,kind,n:name,log:[{id:unique(),date:today,v}]}
+   if(k==='cartao')o.old=chosen?Math.max(0,round(v-chosen.v)):was?0:v
+   o.date=str('odue')
+   if(chosen)settleInvoice(chosen,chosen.date,o.log[0].id)
+   owedList().push(o)
+  }
+  state.has=1;go(7)}}
 
-function owedForm(k,pick){
- const list=k==='cartao'?invoiceChoices():[]
- const body=k==='cartao'?invoicePick(list)+field('Qual cartão?','on')+owedNumber('Quanto veio na fatura toda? (R$)','otot')+owedNumber('Quanto você já pagou dela? (R$)','opaid',0)+owedDate('Até que dia você precisa pagar o que falta?')+owedAsk('fatura')+
+// Fatura não paga inteira, com o total e o que já foi pago dela: abre pela fatura, em Meus cartões.
+function owedForm(pick){
+ const k='cartao',list=invoiceChoices()
+ const body=invoicePick(list)+field('Qual cartão?','on')+owedNumber('Quanto veio na fatura toda? (R$)','otot')+owedNumber('Quanto você já pagou dela? (R$)','opaid',0)+owedDate('Quando você vai pagar o que falta?')+owedAsk()+
    '<label class="check" id="onoteBox" hidden><input type="checkbox" id="onote" checked>O que eu já paguei dela ainda não está em Despesas. Anotar agora</label>'+owedParts()
-  :k==='limite'?field('Qual conta?','on')+owedNumber('Quanto você está usando do cheque especial hoje? (R$)','oval','','Olhe no aplicativo do banco. É o valor negativo, sem o sinal de menos.')+owedFree('Limite que o banco deixa usar (se souber)','olim')
-  :field('Para quem você deve?','on')+owedFree('Quanto você deve hoje? (R$)','oval')+'<label class="check"><input type="checkbox" id="ounk">Ainda não sei o valor</label>'+owedDate('Tem data para pagar? Deixe vazio se não tem.')+'<label class="check"><input type="checkbox" id="oguar">A dívida é de outra pessoa e eu sou fiador</label>'
  modal(owedKinds[k],'<form>'+body+'<div id="ocalc"></div><p id="oerr" role="alert"></p>'+btn('Salvar dívida','','gold wide')+'</form>')
- $('#on').placeholder={cartao:'Ex.: Cartão azul',limite:'Ex.: Conta do salário',aberta:'Ex.: Conta de luz'}[k]
- if(k==='cartao'&&cardList().length){$('#on').insertAdjacentHTML('afterend','<datalist id="ocards">'+cardList().map(n=>'<option>'+esc(n)+'</option>').join('')+'</datalist>');$('#on').setAttribute('list','ocards')}
- const chosen=wireInvoices(list,'on',v=>{$('#otot').value=v.v},pick)
+ $('#on').placeholder='Ex.: Cartão azul'
+ if(cardList().length){$('#on').insertAdjacentHTML('afterend','<datalist id="ocards">'+cardList().map(n=>'<option>'+esc(n)+'</option>').join('')+'</datalist>');$('#on').setAttribute('list','ocards')}
+ const chosen=wireInvoices(list,'on',v=>{$('#otot').value=v.v;const next=plusMonths(v.date,1);if(next>=today)$('#odue').value=next},pick)
  const beyond=()=>chosen()?Math.max(0,round(val('otot')-chosen().v)):0
  const f=$('dialog form')
  let allow=''
- f.oninput=()=>{if(k==='cartao')$('#onoteBox').hidden=!(val('opaid')&&str('olist')==='0');if(k==='cartao')$('#ocalc').innerHTML=str('otot')&&val('otot')>val('opaid')?row('Falta pagar',money(round(val('otot')-val('opaid'))))+'<small>O banco cobra juros sobre esse valor. Quando a próxima fatura chegar, toque em Atualizar.</small>'+(beyond()?'<small>Na fatura há '+money(beyond())+' que você não anotou. Esse valor entra em Despesas quando você pagar.</small>':''):''}
+ f.oninput=()=>{$('#onoteBox').hidden=!(val('opaid')&&str('olist')==='0');$('#ocalc').innerHTML=str('otot')&&val('otot')>val('opaid')?row('Falta pagar',money(round(val('otot')-val('opaid'))))+'<small>O banco cobra juros sobre esse valor. Quando a próxima fatura chegar, toque em Atualizar.</small>'+(beyond()?'<small>Na fatura há '+money(beyond())+' que você não anotou. Esse valor entra em Despesas quando você pagar.</small>':''):''}
  f.onsubmit=e=>{e.preventDefault()
   const o={id:unique(),k,n:str('on'),log:[]}
-  let v=k==='cartao'?round(val('otot')-val('opaid')):val('oval')
-  if(k==='cartao'){
-   if(list.length&&!str('oinv'))return owedSay('Escolha qual é a fatura.')
-   if(v<=0)return owedSay('Se a fatura foi paga inteira, não há dívida para cadastrar.')
-   if(!str('olist'))return owedSay('Responda se as compras já estão em Despesas.')
-   const parts=round(owedPicked().reduce((s,t)=>s+t.d.p,0))
-   if(parts>val('otot'))return owedSay('As parcelas marcadas somam mais que a fatura. Confira.')
-   o.old=chosen()?Math.min(v,Math.max(0,round(beyond()-parts))):str('olist')==='1'?0:Math.max(0,round(v-parts))
-  }
-  if(k==='limite'){
-   if(v<=0)return owedSay('Digite quanto você está usando.')
-   if(str('olim')){o.limit=val('olim');if(v>o.limit)return owedSay('O valor usado está maior que o limite. Confira os dois números.')}
-  }
-  if(k==='aberta'){
-   if($('#ounk').checked){o.unknown=true;v=0}
-   else if(v<=0)return owedSay('Digite quanto você deve ou marque "Ainda não sei o valor".')
-   if($('#oguar').checked)o.guar=true
-  }
-  if($('#odue')&&str('odue'))o.date=str('odue')
+  const v=round(val('otot')-val('opaid'))
+  if(list.length&&!str('oinv'))return owedSay('Escolha qual é a fatura.')
+  if(v<=0)return owedSay('Se a fatura foi paga inteira, não há dívida para cadastrar.')
+  if(!owedAhead())return
+  if(!str('olist'))return owedSay('Responda se as compras já estão em Despesas.')
+  const parts=round(owedPicked().reduce((s,t)=>s+t.d.p,0))
+  if(parts>val('otot'))return owedSay('As parcelas marcadas somam mais que a fatura. Confira.')
+  o.old=chosen()?Math.min(v,Math.max(0,round(beyond()-parts))):str('olist')==='1'?0:Math.max(0,round(v-parts))
+  o.date=str('odue')
   if(allow!==o.n&&owedList().some(q=>q.k===k&&!q.closed&&(owedNow(q)||q.unknown)&&merchant(q.n)===merchant(o.n))){allow=o.n;return owedSay('Você já cadastrou uma dívida com esse nome. Salve de novo só se for outra.')}
   const line={id:unique(),date:today,v}
   o.log.push(line)
-  if(k==='cartao'){
-   if(!$('#onoteBox').hidden&&$('#onote').checked){line.paid=val('opaid');state.items.push(['Pagamento · '+o.n,val('opaid'),6,today,categoryDestination(6,'Dívidas')||allCats()[0],'Pix',null,null,{id:unique(),from:line.id}])}
-   owedTakeParts(o.n,line.id,today)
-   if(chosen())settleInvoice(chosen(),chosen().date,line.id)
-  }
+  if(!$('#onoteBox').hidden&&$('#onote').checked){line.paid=val('opaid');state.items.push(['Pagamento · '+o.n,val('opaid'),6,today,categoryDestination(6,'Dívidas')||allCats()[0],'Pix',null,null,{id:unique(),from:line.id}])}
+  owedTakeParts(o.n,line.id,today)
+  if(chosen()){settleInvoice(chosen(),chosen().date,line.id);if(val('opaid'))line.paid=val('opaid')}
   owedList().push(o);state.has=1;go(7)}}
 
 // O que muda no saldo e o que entra em Despesas, a partir do que está escrito na janela.
 function owedStep(o){
  const was=owedNow(o),paid=$('#opaid')?val('opaid'):0,fee=$('#ofee')?val('ofee'):0,more=$('#omore')?val('omore'):0
- if(o.k==='limite')return {v:val('oval'),was,paid,fee,more,cost:fee,fresh:0,old:0}
  if(o.k==='cartao'){
   const v=$('#oquit').checked?0:round(val('otot')-paid),part=Math.min(o.old||0,Math.max(0,round(paid-fee)))
   return {v,was,paid,fee,more,cost:round(fee+part),fresh:Math.max(0,round(val('otot')-was-fee-($('#otake')?.checked?owedNextInvoice(o).v:0))),old:round((o.old||0)-part)}
@@ -175,10 +231,9 @@ function owedUpdate(id){
  const o=owedOf(id);if(!o)return go(7)
  const next=o.k==='cartao'?owedNextInvoice(o):null
  let touched=false
- const body=o.k==='cartao'?row('Faltava pagar',money(owedNow(o)))+owedNumber('Quanto veio na fatura nova? (R$)','otot')+owedNumber('Quanto você pagou dela? (R$)','opaid',0)+owedNumber('Quanto veio de juros e taxas nessa fatura? (R$)','ofee',0)+owedDate('Até que dia você precisa pagar o que falta?',o.date?plusMonths(o.date,1):'')+(next?'<label class="check"><input type="checkbox" id="otake">As compras que anotei para a fatura de '+isoDay(next.date)+' ('+money(next.v)+') estão nesse valor</label>':'')+owedAll+owedParts()
-  :o.k==='limite'?row('Estava usando',money(owedNow(o)))+owedNumber('Quanto você está usando do cheque especial hoje? (R$)','oval')+owedNumber('Quanto o banco cobrou de juros e taxas desde a última vez? (R$)','ofee',0)
-  :(o.unknown?owedNumber('Agora eu sei: quanto você deve hoje? (R$)','oval'):row('Você deve',money(owedNow(o)))+owedNumber('Quanto você pagou agora? (R$)','opaid',0)+owedNumber('Quanto a dívida aumentou? Juros, multa ou compra nova (R$)','omore',0)+owedAll)+owedDate('Tem data para pagar? Deixe vazio se não tem.',o.date||'')
- modal('Atualizar · '+esc(o.n),'<form>'+body+'<label>Quando foi?<input type="date" id="owhen" required min="1900-01-01" max="'+today+'" value="'+today+'"></label>'+(o.unknown?'':sel('Forma de pagamento','omethod',opts(methods.filter(m=>m!==cc),o.k==='limite'?'Débito':'Pix')))+'<div id="ocalc"></div><p id="oerr" role="alert"></p>'+btn('Salvar','','gold wide')+'</form>')
+ const body=o.k==='cartao'?row('Faltava pagar',money(owedNow(o)))+owedNumber('Quanto veio na fatura nova? (R$)','otot')+owedNumber('Quanto você pagou dela? (R$)','opaid',0)+owedNumber('Quanto veio de juros e taxas nessa fatura? (R$)','ofee',0)+owedDate('Quando você vai pagar o que falta?',o.date?plusMonths(o.date,1):'')+(next?'<label class="check"><input type="checkbox" id="otake">As compras que anotei para a fatura de '+isoDay(next.date)+' ('+money(next.v)+') estão nesse valor</label>':'')+owedAll+owedParts()
+  :(o.unknown?owedNumber('Agora eu sei: quanto você deve hoje? (R$)','oval'):row('Você deve',money(owedNow(o)))+owedNumber('Quanto você pagou agora? (R$)','opaid',0)+owedNumber('Quanto a dívida aumentou? Juros, multa ou compra nova (R$)','omore',0)+owedAll)+owedDate('Quando você vai pagar o que falta?',o.date||'')
+ modal('Atualizar · '+esc(o.n),'<form>'+body+'<label>Quando foi?<input type="date" id="owhen" required min="1900-01-01" max="'+today+'" value="'+today+'"></label>'+(o.unknown?'':sel('Forma de pagamento','omethod',opts(methods.filter(m=>m!==cc),'Pix')))+'<div id="ocalc"></div><p id="oerr" role="alert"></p>'+btn('Salvar','','gold wide')+'</form>')
  const f=$('dialog form'),first=$('#otot')||$('#oval')||$('#opaid')
  let allow=''
  if(next)$('#otake').onchange=()=>{touched=true;f.oninput()}
@@ -189,7 +244,6 @@ function owedUpdate(id){
   const s=owedStep(o)
   $('#ocalc').innerHTML=row('Vai ficar devendo',money(Math.max(0,s.v)))+(o.unknown?'':row('Entra em Despesas',money(s.cost)))+
    (s.fresh?row('Compras novas nessa fatura',money(s.fresh))+'<small>Confira se elas já estão em Despesas. </small>':'')+
-   (o.k==='limite'&&s.v<s.was?'<small>Você diminuiu a dívida em '+money(round(s.was-s.v))+'. Esse dinheiro cobriu a conta, não está sobrando. </small>':'')+
    (o.k!=='aberta'?'<small>Os juros entram como gasto. As compras já feitas não entram de novo.</small>':'')
  }
  f.onsubmit=e=>{e.preventDefault()
@@ -199,8 +253,8 @@ function owedUpdate(id){
   if(o.unknown&&s.v<=0)return owedSay('Digite quanto você deve.')
   if(o.k==='aberta'&&!o.unknown&&!s.paid&&!s.more&&str('odue')===(o.date||''))return owedSay('Digite quanto você pagou ou quanto a dívida aumentou.')
   if(o.k==='aberta'&&d<owedLast(o).date&&allow!==d){allow=d;return owedSay('Essa data é anterior à última atualização, de '+isoDay(owedLast(o).date)+'. Salve de novo se o pagamento foi mesmo nesse dia.')}
-  if(o.k==='limite'&&o.limit&&s.v>o.limit)return owedSay('O valor usado está maior que o limite de '+money(o.limit)+'. Confira.')
   if(o.k!=='aberta'&&d<owedLast(o).date)return owedSay('A última atualização é de '+isoDay(owedLast(o).date)+'. Use essa data ou uma mais nova.')
+  if(s.v>0&&!owedAhead())return
   const line={id:unique(),date:d,v:s.v,paid:s.paid,fee:s.fee,more:s.more,was:{date:o.date||null,old:o.old||0,unknown:!!o.unknown}}
   if(s.cost>0){
    const x=[(o.k==='aberta'||s.cost>s.fee?'Pagamento · ':'Juros e taxas · ')+o.n,s.cost,6,d,cat,str('omethod')||'Pix',null,null,{id:unique(),from:line.id}],key=JSON.stringify(x.slice(0,8))
@@ -211,7 +265,7 @@ function owedUpdate(id){
   if($('#otake')?.checked)settleInvoice(next,s.v===0?d:next.date,line.id)
   delete o.unknown
   if(o.k==='cartao')o.old=s.old
-  if($('#odue')){if(str('odue'))o.date=str('odue');else if(o.k==='aberta'||s.v===0)delete o.date}
+  if(s.v>0)o.date=str('odue');else delete o.date
   o.log.push(line);go(7)}}
 
 function owedUndo(id){modal('Desfazer a última anotação?',msg('O saldo volta ao que era antes. A despesa que essa anotação criou sai do histórico.')+wide('Desfazer anotação',"owedBack('"+id+"')"))}
@@ -229,21 +283,21 @@ function owedBack(id){
 // Trocar por parcelas: o saldo sai daqui e o acordo entra como dívida parcelada, sem contar o gasto de novo.
 function owedDeal(id){
  const o=owedOf(id);if(!o)return go(7)
- partsDebt(-1,o.n.slice(0,27)+' · acordo',d=>{const spent=o.k==='aberta'||o.k==='limite'&&str('olist')!=='1'?0:round(owedNow(o)-(o.old||0));if(spent>0)d.base=spent;o.closed=d.id},o.k==='limite'?'limite':'')}
+ partsDebt(-1,o.n.slice(0,27)+' · acordo',d=>{const spent=o.k==='aberta'?0:round(owedNow(o)-(o.old||0));if(spent>0)d.base=spent;o.closed=d.id})}
 function owedBroken(id){
  const o=owedOf(id);if(!o)return go(7)
- form('O acordo foi quebrado',msg('As parcelas que faltavam saem da lista. O que você já pagou continua em Despesas.')+owedNumber('Quanto você deve agora? (R$)','oval'),()=>{
+ form('O acordo foi quebrado',msg('As parcelas que faltavam saem da lista. O que você já pagou continua em Despesas.')+owedNumber('Quanto você deve agora? (R$)','oval')+owedDate('Quando você vai pagar?','',true),()=>{
   const plan=state.plans.find(d=>d.id===o.closed)
   binSave(o.n,()=>{
    if(plan){state.plans=state.plans.filter(d=>d!==plan);state.items.forEach(x=>{if(x[6]?.startsWith(plan.id+'-')){x[6]=null;meta(x).settled=true}})}
    o.log.push({id:unique(),date:today,v:val('oval'),paid:0,fee:0,more:0,deal:true})
-   delete o.closed;delete o.date
+   delete o.closed;o.date=str('odue')
   })})}
 function owedDrop(id){modal('Excluir dívida?',msg('Ela vai para a Lixeira por 30 dias. Os pagamentos e juros já lançados continuam em Despesas.')+wide('Excluir dívida',"owedGone('"+id+"')"))}
 function owedGone(id){const o=owedOf(id);if(!o)return go(7);binSave(o.n,()=>{state.owed=state.owed.filter(x=>x!==o);if(o.log.length===1){reopenInvoices(x=>x[8].paidBy===o.log[0].id);state.items=state.items.filter(x=>!(x[6]&&meta(x).from===o.log[0].id))}})}
 
 function owedEdit(id){const o=owedOf(id);if(!o)return go(7)
- form('Editar nome',field(o.k==='cartao'?'Qual cartão?':o.k==='limite'?'Qual conta?':'Para quem você deve?','on',o.n)+(o.k==='aberta'?'<label class="check"><input type="checkbox" id="oguar" '+(o.guar?'checked':'')+'>A dívida é de outra pessoa e eu sou fiador</label>':''),()=>{o.n=str('on');if($('#oguar'))o.guar=$('#oguar').checked})}
+ form('Editar dívida',kindPick('okind',o.kind)+field(o.k==='cartao'?'Qual cartão?':'Para quem você deve?','on',o.n)+(owedNow(o)?owedDate('Quando você vai pagar?',o.date||'',true):'')+(o.guar?'<label class="check"><input type="checkbox" id="oguar" checked>A dívida é de outra pessoa e eu sou fiador</label>':''),()=>{o.n=str('on');if($('#odue'))o.date=str('odue');if(str('okind'))o.kind=str('okind');if($('#oguar'))o.guar=$('#oguar').checked})}
 // Quitar a dívida parcelada por outro valor: o pagamento fecha todas as parcelas que faltavam.
 function quitPlan(id){
  const d=state.plans.find(x=>x.id===id),left=unpaid().filter(t=>t.d.id===id);if(!d||!left.length)return go(7)
@@ -259,15 +313,39 @@ function quitPlan(id){
   if(key!==allow&&state.items.some(a=>!a[6]&&near(a,x))){allow=key;return owedSay('Já existe uma despesa parecida em Despesas. Salve de novo só se for outro pagamento.')}
   state.items.push(x);d.quit=left[0].key;go(7)}}
 
+// No dia do vencimento a parcela entra sozinha em Despesas, qualquer que seja a categoria da dívida, e sai do que falta pagar.
+// Nada espera confirmação: o que já venceu nunca fica em Dívidas. `auto` é o próximo dia a conferir: cada vencimento passa por aqui uma vez só,
+// e a parcela que a pessoa excluiu de Despesas não volta (ver schedule).
+function postDue(){
+ if(!state?.plans||!state.labels?.[7])return
+ const next=new Date(Date.parse(today+'T12:00Z')+864e5).toISOString().slice(0,10)
+ for(const t of schedule()){
+  if(t.paid!=null||t.date>today)continue
+  // a pessoa já tinha anotado este pagamento à mão: usa a anotação dela, sem repetir o gasto
+  const own=t.d.base||t.d.card?-1:state.items.findIndex(a=>a[2]===6&&!a[6]&&a[1]===t.d.p&&a[5]!==cc&&!['settled','from','buy','bill'].some(k=>a[8]?.[k])&&distance(a[3],t.date)<=3&&rootOf(a[4])===rootOf(t.d.cat))
+  if(own>=0)linkPayment(own,t.key)
+  else state.items.push(partPayment(t,t.d.p,t.date,t.d.card?cc:'Não informado',{auto:true}))
+ }
+ for(const o of owedList()){
+  const v=owedNow(o)
+  if(!owedCounts(o)||!v||!o.date||o.date>today)continue
+  const cost=o.k==='cartao'?Math.min(o.old||0,v):v,line={id:unique(),date:o.date,v:0,paid:v,fee:0,more:0,auto:true,was:{date:o.date,old:o.old||0,unknown:false}}
+  if(cost)state.items.push(['Pagamento · '+o.n,cost,6,o.date,categoryDestination(6,'Dívidas')||allCats()[0],'Não informado',null,null,{id:unique(),from:line.id}])
+  if(o.k==='cartao')o.old=round((o.old||0)-cost)
+  delete o.date;o.log.push(line)
+ }
+ // dívida quitada de uma vez: se a pessoa desfizer, os vencimentos que passaram ainda precisam entrar
+ for(const d of state.plans)if(!(d.auto>=next)&&!(d.quit&&state.items.some(x=>x[6]===d.quit)))d.auto=next
+}
 function owedCards(){
  return owedList().map(o=>{
-  const v=owedNow(o),late=v>0&&o.date&&o.date<today,plan=o.closed&&state.plans.some(d=>d.id===o.closed)
-  const add=k=>round(o.log.reduce((s,x)=>s+(x[k]||0),0)),q="('"+o.id+"')"
+  const v=owedNow(o),plan=o.closed&&state.plans.some(d=>d.id===o.closed)
+  const gone=round(o.log.reduce((s,x)=>s+owedSkip(o,x),0)),add=k=>round(o.log.reduce((s,x)=>s+(x[k]||0),0)-(k==='paid'?gone:0)),q="('"+o.id+"')"
   if(o.closed)return card(tag(plan?'Agora em parcelas':'Sem acordo')+head(esc(o.n))+'<p>'+(plan?'Acompanhe pelas parcelas do acordo.':'O cadastro das parcelas foi excluído. Se você ainda deve, toque abaixo.')+'</p>'+btn(plan?'O acordo foi quebrado':'Ainda devo','owedBroken'+q,'link')+btn('Excluir','owedDrop'+q,'link'))
-  return card(tag(o.unknown?'Valor ainda não informado':o.guar?'Você é fiador':v===0?(o.k==='limite'?'Sem uso hoje':'Quitada'):late?'Atrasada':owedKinds[o.k])+head(esc(o.n))+
+  return card(tag(o.unknown?'Valor ainda não informado':o.guar?'Você é fiador':v===0?gone?'Saiu das dívidas':'Quitada':esc(o.kind||owedKinds[o.k]))+head(esc(o.n))+
    (o.unknown?'<p>Peça o valor por escrito e anote aqui.</p>':'<div class="row"><span>'+(o.guar?'Não soma no seu total':'Você deve')+'</span><b>'+money(v)+'</b></div>')+
-   (o.limit?row('Limite do banco',money(o.limit)):'')+(o.date&&(v||o.unknown)?row(late?'Venceu em':'Vence em',isoDay(o.date)):'')+
+   (o.date&&(v||o.unknown)?row('Vence em',isoDay(o.date)):v&&!o.guar?'<p>Toque em Editar e escolha o dia do pagamento, para ela entrar em Minhas despesas.</p>':'')+
    (add('paid')?row('Já pago',money(add('paid'))):'')+(add('fee')?row('Juros e taxas até agora',money(add('fee'))):'')+row('Última atualização',isoDay(o.log.map(x=>x.date).sort().at(-1)))+
-   (o.log.length>1?'<details><summary>Ver histórico</summary>'+o.log.map(x=>row(isoDay(x.date),money(x.v))).join('')+(owedLast(o).deal?'<small>Para voltar ao acordo, restaure pela Lixeira.</small>':btn('Desfazer a última anotação','owedUndo'+q,'link'))+'</details>':'')+
-   btn(o.unknown?'Já sei o valor':o.k==='limite'?'Atualizar saldo':'Atualizar ou pagar','owedUpdate'+q,'dark')+(v>0?btn('Fiz um acordo em parcelas','owedDeal'+q,'link'):'')+btn('Editar nome','owedEdit'+q,'link')+btn('Excluir','owedDrop'+q,'link'))
+   (o.log.length>1?'<details><summary>Ver histórico</summary>'+o.log.map(x=>row(isoDay(x.date),money(x.v))).join('')+(owedLast(o).auto?'':owedLast(o).deal?'<small>Para voltar ao acordo, restaure pela Lixeira.</small>':btn('Desfazer a última anotação','owedUndo'+q,'link'))+'</details>':'')+
+   btn(o.unknown?'Já sei o valor':'Atualizar ou pagar','owedUpdate'+q,'dark')+(v>0?btn('Fiz um acordo em parcelas','owedDeal'+q,'link'):'')+btn('Editar','owedEdit'+q,'link')+btn('Excluir','owedDrop'+q,'link'))
  }).join('')}

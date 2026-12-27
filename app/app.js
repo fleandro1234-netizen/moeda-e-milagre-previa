@@ -11,7 +11,7 @@ function quiz(i){$('#answer').textContent=i===1?'Isso! A parcela é um compromis
 const dialog=$('dialog'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),val=id=>Number($('#'+id).value),str=id=>$('#'+id).value.trim(),nowMs=()=>remote.now?remote.now():Date.now(),dayNow=()=>new Date(nowMs()).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})
 let today=dayNow(),month=today.slice(0,7)
 // A página aberta vira o dia sem recarregar: o dia é conferido antes de cada toque ou tecla.
-function newDay(){const d=dayNow();if(d===today)return false;const m=d.slice(0,7);if(planMonth===month)planMonth=m;if(invoicePeriod===month)invoicePeriod=m;today=d;month=m;return true}
+function newDay(){const d=dayNow();if(d===today)return false;const m=d.slice(0,7);if(planMonth===month)planMonth=m;if(invoicePeriod===month)invoicePeriod=m;today=d;month=m;postDue();return true}
 for(const kind of ['pointerdown','keydown','click'])document.addEventListener(kind,()=>{newDay()},true)
 // Ao voltar à tela ela também se redesenha, a não ser com janela aberta ou campo em uso.
 const turnDay=()=>{if(!document.hidden&&newDay()&&!dialog.open&&!document.activeElement?.matches('input,textarea,select'))render()}
@@ -36,7 +36,7 @@ let previousView=null
 // Uma frase no alto das duas telas que mais se confundem, e o aviso de para onde foi a compra no cartão.
 const pageHint={6:'O dinheiro que sai do seu bolso, mês a mês.',7:'Tudo o que você ainda precisa pagar.'}
 let savedNote='',nextNote=''
-function go(n,back){savedNote=nextNote;nextNote='';if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');dialog.close();document.body.classList.toggle("learning",n===2);page=n;save();render();scrollTo(0,0)}
+function go(n,back){savedNote=nextNote;nextNote='';if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');dialog.close();document.body.classList.toggle("learning",n===2);page=n;postDue();save();render();scrollTo(0,0)}
 // O voltar do celular ou do navegador leva à tela anterior do aplicativo. Ao abrir ou recarregar, a primeira é o Início.
 history.replaceState({p:0},'')
 addEventListener('popstate',e=>{if(e.state)go(e.state.p,true)})
