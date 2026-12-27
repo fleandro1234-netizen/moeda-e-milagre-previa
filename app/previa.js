@@ -52,6 +52,7 @@ const remote=(()=>{
    location.replace('login.html')
  }
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- return {boot,save,download,logout,retry,initial:()=>initial}
+ // Na prévia não há entrada que vença: a pergunta que as telas fazem antes de concluir uma missão responde sempre que sim.
+ return {boot,save,download,logout,retry,entered:async()=>true,initial:()=>initial}
 })()
 remote.boot()

@@ -8,7 +8,14 @@ function windowHeader(title){return '<div class="movementHeader"><h2 tabindex="-
 function modal(title,body){dialog.innerHTML=windowHeader(title)+body;dialog.showModal();dialog.scrollTop=0}
 function form(title,body,fn){modal(title,'<form>'+body+btn('Salvar','','dark wide')+'</form>');$('form').onsubmit=e=>{e.preventDefault();fn();go(page)}}
 function quiz(i){$('#answer').textContent=i===1?'Isso! A parcela é um compromisso de crédito.':'Pense em qual grupo reúne as dívidas e tente novamente.'}
-const dialog=$('dialog'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),val=id=>Number($('#'+id).value),str=id=>$('#'+id).value.trim(),today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}),month=today.slice(0,7)
+const dialog=$('dialog'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),val=id=>Number($('#'+id).value),str=id=>$('#'+id).value.trim(),nowMs=()=>remote.now?remote.now():Date.now(),dayNow=()=>new Date(nowMs()).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})
+let today=dayNow(),month=today.slice(0,7)
+// A página aberta vira o dia sem recarregar: o dia é conferido antes de cada toque ou tecla.
+function newDay(){const d=dayNow();if(d===today)return false;const m=d.slice(0,7);if(planMonth===month)planMonth=m;if(invoicePeriod===month)invoicePeriod=m;today=d;month=m;return true}
+for(const kind of ['pointerdown','keydown','click'])document.addEventListener(kind,()=>{newDay()},true)
+// Ao voltar à tela ela também se redesenha, a não ser com janela aberta ou campo em uso.
+const turnDay=()=>{if(!document.hidden&&newDay()&&!dialog.open&&!document.activeElement?.matches('input,textarea,select'))render()}
+document.addEventListener('visibilitychange',turnDay);addEventListener('focus',turnDay)
 function demo(){
 let list=[['Salário',6500,5],['Renda extra',350,5],['Moradia',1800,6],['Mercado',860,6],['Transporte',460,6],['Saúde',380,6],['Água, energia e internet',350,6],['Parcela do empréstimo',420,6],['Curso',180,6],['Lazer',310,6],['Generosidade',250,6]]
 return {name:'Exemplo',items:list.map((x,i)=>[...x,month+'-'+String(Math.min(+today.slice(-2),[5,20,6,9,10,11,12,14,15,18,22][i])).padStart(2,'0')]),debts:[['Empréstimo',3200,.032,420],['Curso',900,.01,180]],goal:8000,saved:3200,res:5400,income:6850,out:5200,day:17,focus:4,extra:250,paid:0,has:1}}
@@ -26,7 +33,10 @@ function bootMessage(){
 const names=['Início','Finanças','Jornada','Aprender','Perfil','Minhas receitas','Minhas despesas','Minhas dívidas','Planejamento','Minhas reservas','Meus sonhos','Posso comprar?','Meus cartões']
 const field=(t,id,v='')=>'<label>'+t+'<input required maxlength="36" pattern=".*\\S.*" id="'+id+'" value="'+esc(v)+'"></label>',note='<p class="muted">'+(personal?'Uso pessoal':'Demonstração com valores fictícios')+' · Salvamento no servidor.</p>',tiles=()=>'<div class="two financeTiles">'+names.slice(5,11).map((n,i)=>btn('<span>'+n+'<em>'+money([inc,exp,openTotal(),forecastResult(month),state.res,state.saved][i])+'</em></span>','go('+(i+5)+')','tile',[8,7,9,10,11,12][i])).join('')+'</div>'
 let previousView=null
-function go(n){if(n===13&&page!==13)previousView=[page,window.scrollY];dialog.close();document.body.classList.toggle("learning",n===2);page=n;save();render();scrollTo(0,0)}
+function go(n,back){if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');dialog.close();document.body.classList.toggle("learning",n===2);page=n;save();render();scrollTo(0,0)}
+// O voltar do celular ou do navegador leva à tela anterior do aplicativo. Ao abrir ou recarregar, a primeira é o Início.
+history.replaceState({p:0},'')
+addEventListener('popstate',e=>{if(e.state)go(e.state.p,true)})
 function welcome(){
 $('main').innerHTML='<div class="welcome">'+card(art+'<h1>Que bom ter você aqui!</h1><p>Um passo de cada vez para organizar suas finanças à luz da Bíblia.</p><form>'+field('Como você gostaria de ser chamado?','person')+btn('Continuar →','','gold wide')+'</form>','hero')+note+'</div>'
 $('form').onsubmit=e=>{e.preventDefault();state.name=str('person');go(0)}}

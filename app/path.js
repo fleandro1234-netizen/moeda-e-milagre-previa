@@ -61,7 +61,8 @@ function courseQuiz(k){
  quiz.dataset.pass=k===7?'yes':'no'
  updateMissionButton()
 }
-function finishMission(n){
+async function finishMission(n){
+ if(!await remote.entered())return
  const j=state.journey,c=courses[j.course],d=lessonOf(c)
  if(d>=c[1]||n!==c.start+d||j.done.includes(n))return
  const answer=$('#reflection')?.value.trim()

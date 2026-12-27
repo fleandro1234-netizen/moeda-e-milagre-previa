@@ -16,7 +16,7 @@ function init7(){
    }
    state.previousMonthLabels=true
  }
- delete state.mode;state.sources??=[];state.bin=(state.bin||[]).filter(t=>Date.now()-t.at<2592000000)
+ delete state.mode;state.sources??=[];state.bin=(state.bin||[]).filter(t=>nowMs()-t.at<2592000000)
  state.bills??=[];state.ignored??=[];state.cards??=[...new Set([...(state.cardNames||[]),...state.items.filter(x=>x[5]===cc).map(x=>x[7]),...state.plans.map(x=>x.card).filter(Boolean)])].map(n=>({n,close:18,due:25,sample:true,id:unique()}))
  state.journey??={course:personal?0:1,done:tasks.slice(0,state.day).map((_,i)=>7+i),awards:[],notes:{}}
 }
@@ -29,7 +29,7 @@ function binSave(title,fn){
  const keys=['items','plans','cards','bills'],before=keys.map(k=>copy(state[k])),changes=[]
  fn()
  keys.forEach((k,j)=>{let after=new Map(state[k].map(y=>[keyFor(k,y),y]));for(let a of before[j]){let b=after.get(keyFor(k,a))||null;if(!same(a,b))changes.push({k,a,b:copy(b)})}})
- if(changes.length)state.bin.unshift({at:Date.now(),title,changes})
+ if(changes.length)state.bin.unshift({at:nowMs(),title,changes})
  go(page)}
 function recycle(){return card(head('Recuperar exclusões')+'<p>Exclusões de lançamentos, cartões, dívidas e faturas ficam aqui por 30 dias.</p>'+(state.bin.map((t,i)=>row(esc(t.title)+'<small> · '+new Date(t.at).toLocaleDateString('pt-BR')+'</small>',small('Restaurar','restore('+i+')'))).join('')||'Lixeira vazia.'))}
 function restore(i){let t=state.bin[i]
