@@ -319,7 +319,7 @@ function entry(k,i=-1,x={},message=''){
   state.items=state.items.filter(x=>!group.includes(x));state.items.splice(at,0,...list)
   item=list[0];rebill()
  }
- if(k===6){syncPlanCategory(item);period=cashDate(item).slice(0,7);category=payment='';if(page===12||item[5]===cc&&cardAt(item[7])){if(!cardFilter(item[7]))selectedCard='';invoicePeriod=period;return go(12)}}else revealIncome(item[3],t)
+ if(k===6){syncPlanCategory(item);period=cashDate(item).slice(0,7);category=payment='';if(page===12||item[5]===cc&&cardAt(item[7])){if(!cardFilter(item[7]))selectedCard='';invoicePeriod=period;const due=cashDate(item);if(item[5]===cc)nextNote='<b>Compra salva.</b> '+(due>=today?'Ela está em Minhas dívidas. '+(n>1?'A primeira parcela entra':'Ela entra')+' em Despesas na fatura de ':'Ela entrou em Despesas na fatura de ')+isoDay(due)+'.';return go(12)}}else revealIncome(item[3],t)
  go(k)}}
 const distance=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b))/86400000
 function near(a,b){return a[2]===b[2]&&a[1]===b[1]&&distance(a[3],b[3])<=3&&(!a[7]||!b[7]||a[7]===b[7])}

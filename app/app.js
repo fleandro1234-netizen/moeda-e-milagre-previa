@@ -33,7 +33,10 @@ function bootMessage(){
 const names=['Início','Finanças','Jornada','Aprender','Perfil','Minhas receitas','Minhas despesas','Minhas dívidas','Planejamento','Minhas reservas','Meus sonhos','Posso comprar?','Meus cartões']
 const field=(t,id,v='')=>'<label>'+t+'<input required maxlength="36" pattern=".*\\S.*" title="Escreva pelo menos uma letra." id="'+id+'" value="'+esc(v)+'"></label>',note='<p class="muted">'+(personal?'Uso pessoal':'Demonstração com valores fictícios')+' · Salvamento no servidor.</p>',tiles=()=>'<div class="two financeTiles">'+[[5,inc,8],[6,exp,7],[7,openTotal(),14],[12,cardMonthTotal(cardStart(),true),9],[8,forecastResult(month),10],[9,state.res,11]].map(([p,v,i])=>btn('<span>'+names[p]+'<em>'+money(v)+'</em></span>',p===12?'openCards()':'go('+p+')','tile',i)).join('')+'</div>'
 let previousView=null
-function go(n,back){if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');dialog.close();document.body.classList.toggle("learning",n===2);page=n;save();render();scrollTo(0,0)}
+// Uma frase no alto das duas telas que mais se confundem, e o aviso de para onde foi a compra no cartão.
+const pageHint={6:'O dinheiro que sai do seu bolso, mês a mês.',7:'Tudo o que você ainda precisa pagar.'}
+let savedNote='',nextNote=''
+function go(n,back){savedNote=nextNote;nextNote='';if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');dialog.close();document.body.classList.toggle("learning",n===2);page=n;save();render();scrollTo(0,0)}
 // O voltar do celular ou do navegador leva à tela anterior do aplicativo. Ao abrir ou recarregar, a primeira é o Início.
 history.replaceState({p:0},'')
 addEventListener('popstate',e=>{if(e.state)go(e.state.p,true)})
@@ -45,7 +48,7 @@ bootMessage()
 if(!state.name)return welcome()
 monthEntries=state.items.filter(x=>cashDate(x).startsWith(month)).concat(expectedCardItems().filter(x=>x[3].startsWith(month)));inc=sum(monthEntries.filter(x=>x[2]===5));exp=sum(monthEntries.filter(x=>x[2]===6));result=round(inc-exp)
 $('nav').innerHTML=names.slice(0,5).map((n,i)=>btn(n,'go('+i+')',i===(page>4?1:page)?'active':'',i)).join('')
-$('main').innerHTML='<div class="row intro"><div>'+tag((personal?'Pessoal · ':'Exemplo · ')+new Date(today+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))+'<h1>'+(page?names[page]:'Olá, '+esc(state.name)+'!')+'</h1></div>'+pageControls()+'</div>'+content()+note
+$('main').innerHTML='<div class="row intro"><div>'+tag((personal?'Pessoal · ':'Exemplo · ')+new Date(today+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))+'<h1>'+(page?names[page]:'Olá, '+esc(state.name)+'!')+'</h1></div>'+pageControls()+'</div>'+(pageHint[page]?'<p class="muted">'+pageHint[page]+'</p>':'')+(savedNote?card('<p>'+savedNote+'</p>'):'')+content()+note
 if(page===5)refreshIncome();if(page===6)report();if(page===15&&!/(R\$|••••)/.test($("main").textContent))$(".pageTools button:not(.backX)")?.remove()}
 
 function content(){
