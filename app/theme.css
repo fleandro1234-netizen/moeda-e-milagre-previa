@@ -120,6 +120,8 @@ dialog #deleteLabelForm .deleteCategory{margin-top:16px;background:#882e28;color
 .balancePlot i{position:absolute;left:50%;transform:translateX(-50%);width:70%;max-width:52px;min-height:2px}
 .balancePlot i.positive{bottom:50%;background:#18528f;border-radius:5px 5px 0 0}
 .balancePlot i.negative{top:50%;background:#c13639;border-radius:0 0 5px 5px}
+.allUp .balancePlot:after{top:auto;bottom:0}.allUp .balancePlot i.positive{bottom:0}
+#forecastView .balancePlot{height:140px}
 .balanceLabel{display:inline-block;border-bottom:2px solid transparent;padding:4px 0}
 .accountBars [aria-pressed=true] .balanceLabel{border-color:#976318;font-weight:800}
 dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{display:none}

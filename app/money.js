@@ -20,6 +20,7 @@ function init7(){
    }
    state.previousMonthLabels=true
  }
+ initForecast()
  delete state.mode;state.sources??=[];state.bin=(state.bin||[]).filter(t=>nowMs()-t.at<2592000000)
  state.bills??=[];state.ignored??=[];state.cards??=[...new Set([...(state.cardNames||[]),...state.items.filter(x=>x[5]===cc).map(x=>x[7]),...state.plans.map(x=>x.card).filter(Boolean)])].map(n=>({n,close:18,due:25,sample:true,id:unique()}))
  oneCardRule()
@@ -95,6 +96,7 @@ function moveLabel(k,old,n){
  }
  function replan(d){if(k===6&&d.cat===old)d.cat=n;if(k===7&&d.kind===old)d.kind=n}
  state.items.forEach(reclassify)
+ for(const f of state.forecast||[])if(f.k===k&&f.cat===old)f.cat=n
  state.plans.forEach(replan);owedList().forEach(replan)
  for(const bin of state.bin||[])for(const ch of bin.changes||[]){
    for(const obj of [ch.a,ch.b])if(obj){
@@ -122,7 +124,7 @@ function labelDelete(i){
  if(!others.length)return modal('Última categoria','<p>Crie outra categoria antes de excluir esta. Os lançamentos precisam de uma categoria.</p>'+wide('Nova categoria','labelEdit(-1)'))
  const used=x=>x[2]===k&&(removed.includes(x[4])||x[8]?.parts?.some(p=>removed.includes(p[0])))
  const planned=d=>k===6&&removed.includes(d.cat)||k===7&&d.kind===old
- const hasEntries=state.items.some(used)||state.plans.some(planned)||owedList().some(planned)||
+ const hasEntries=state.items.some(used)||state.forecast.some(f=>f.k===k&&removed.includes(f.cat))||state.plans.some(planned)||owedList().some(planned)||
    state.bin.some(b=>b.changes.some(ch=>[ch.a,ch.b].some(x=>x&&(ch.k==='items'?used(x):(ch.k==='plans'||ch.k==='owed')&&planned(x)))))
  const fallback=[rootOf(old),k===5?'Outras receitas':k===7?'Outra':'Outros',...others].find(s=>others.includes(s))
  const children=removed.length>1?'<p>Também serão excluídas as subcategorias de '+esc(old)+'.</p>':''

@@ -4,9 +4,6 @@ function pageControls(){
  return '<div class="pageTools">'+(visible?btn(state.hide?'Mostrar':'Ocultar','state.hide=!state.hide;save();render()','',5):'')+close+'</div>'
 }
 function closeTools(){const [from,y]=previousView||[1,0];go(from);scrollTo(0,y)}
-function editBudget(){
- form('Estimativas mensais',input('Renda prevista (R$)','budgetIncome',state.income)+input('Gastos sem parcelas cadastradas (R$)','budgetOut',state.out),()=>{state.income=val('budgetIncome');state.out=val('budgetOut')})
-}
 const reserveKinds=['Tesouro Direto','CDB','Poupança','Ações','Criptomoedas']
 function initReserves(){
  state.reserves??={pending:Math.round((state.res||0)*100),groups:reserveKinds.map(name=>({name,cents:0})),sorted:true}

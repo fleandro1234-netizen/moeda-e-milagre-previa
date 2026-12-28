@@ -63,13 +63,11 @@ if(page===6)return expenses()
 if(page===7)return debt()
 if(page===12)return cardsPage();if(page===8)return planPage();return otherPages()
 }
-function shiftWidget(){return card(head('E se eu mudar um vencimento?')+'<p>Simule uma conta que vence antes de receber. Informe o saldo previsto antes da conta, já considerando os demais gastos.</p>'+input('Saldo antes da conta','before',(accountMonths().at(-1)?.closing||0)/100,-9999999)+input('Valor da conta','bill',0)+input('Próximo recebimento','pay',0)+btn('Comparar datas','shiftBill()','dark')+'<div id="shift"></div>')}
 function otherPages(){
 if(page===11)return purchase()
 if(page===9)return reservesPage()
 let g=state.goal,s=state.saved
 return card(head(esc(state.goalName||'Meu próximo sonho'))+'<p>Acompanhe seu objetivo separadamente do saldo.</p>'+row('Guardado',money(s))+row('Objetivo',money(g))+(g?'<progress value="'+s+'" max="'+g+'"></progress>'+row('Falta',money(Math.max(0,g-s)))+(s>=g?'Parabéns, '+esc(state.name)+'! Meta alcançada.':''):'')+btn('Editar meta','editGoal()','dark')+(g?btn('Excluir meta','deleteGoal()','link'):''))}
-function shiftBill(){let a=val('before'),b=val('bill'),p=val('pay');$('#shift').innerHTML=row('Pagando antes de receber',money(a-b))+row('Pagando após receber',money(a+p-b))+'<p>O saldo final é igual. A troca muda o saldo no intervalo e depende de acordo com o credor.</p>'}
 let balancePeriod='last3',balanceSelection=''
 function accountMonths(){
  const data=new Map()
@@ -145,7 +143,7 @@ function freeLessons(){return '<div class="grid">'+card(tag('Bíblia e dinheiro 
 
 
 function purchase(){return card(head('Como fica meu orçamento?')+input('Preço total em reais','price','',.01)+'<label>Parcelas sem juros<input type="number" id="months" min="1" max="60" value="1"></label>'+btn('Simular compra','buy()','dark')+'<div id="buy"></div>')}
-function buy(){let m=val('months'),p=val('price');$('#buy').innerHTML=m>=1&&m<=60&&Number.isInteger(m)&&p>0?row('Cada parcela',money(p/m))+row('Resultado mensal após a parcela',money(forecastResult(month)-p/m))+'<p>Usa os valores de Planejamento. A simulação não altera seu saldo.</p>'+btn('Editar estimativas','editBudget()'):'Confira o valor e use de 1 a 60 parcelas inteiras.'}
+function buy(){let m=val('months'),p=val('price');$('#buy').innerHTML=m>=1&&m<=60&&Number.isInteger(m)&&p>0?row('Cada parcela',money(p/m))+row('Resultado mensal após a parcela',money(forecastResult(month)-p/m))+'<p>Usa os valores de Planejamento. A simulação não altera seu saldo.</p>'+btn('Abrir planejamento','go(8)'):'Confira o valor e use de 1 a 60 parcelas inteiras.'}
 // Valor em reais digitado com ponto de milhar: 1.500 vale mil e quinhentos, não um e cinquenta.
 // O ponto sai do campo quando o terceiro algarismo entra; o envio do formulário confere de novo.
 // O campo entrega o mesmo texto para vírgula e para ponto: vale a última tecla de separação, e vírgula é centavo.
