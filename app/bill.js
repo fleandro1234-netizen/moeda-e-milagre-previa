@@ -37,7 +37,9 @@ function purchaseCaption(x){
  return (m.forecast?'Prevista · ':'Compra em ')+isoDay(x[3])+(m.count>1?' · '+m.part+'/'+m.count:'')+' · '+esc(x[7]||'Cartão')
 }
 // Um bloco por cartão: o total da fatura do mês, a lista de despesas e os botões do cartão. Cartão novo aparece mesmo sem compra.
+// Ao entrar numa tela, toda lista começa fechada; a que a pessoa abriu continua aberta enquanto ela mexe ali (go zera).
 let openLists={}
+const fold=(key,title,body,more='')=>'<details '+more+' data-fold="'+esc(key)+'" ontoggle="openLists[this.dataset.fold]=this.open"'+(openLists[key]?' open':'')+'><summary>'+title+'</summary>'+body+'</details>'
 function cardBlocks(m,list){
  const bill=x=>state.bills.find(b=>b.id===x[8]?.bill),of=x=>bill(x)?.card||x[7],day=x=>bill(x)?.date||cashDate(x)
  const block=(name,i,mine)=>{
@@ -45,7 +47,7 @@ function cardBlocks(m,list){
   const days=c?[...new Set(mine.length?mine.filter(x=>!isOpeningBalance(x[4])||bill(x)).map(day):[dayIn(m,c.due)])].sort():[]
   return card(tag(c?c.archived?'Cartão excluído':'Cartão de crédito':'Sem cartão cadastrado')+head(esc(name))+'<div class="summary">'+money(sum(mine))+'</div>'+
    days.map(d=>row(d>today?'Vence em':'Vencimento',isoDay(d)+(mine.length&&d<=today?' · Paga':''))).join('')+
-   (mine.length?'<details data-card="'+esc(c?.id||'')+'" ontoggle="openLists[this.dataset.card]=this.open"'+(openLists[c?.id||'']?' open':'')+'><summary>Ver despesas ('+mine.length+')</summary>'+rows(mine,true)+'</details>':'<p>Nenhuma despesa nesta fatura.</p>')+
+   (mine.length?fold('c'+(c?.id||''),'Ver despesas ('+mine.length+')',rows(mine,true)):'<p>Nenhuma despesa nesta fatura.</p>')+
    actions(...!c?[small('Cadastrar cartão','registerCard()')]:c.archived?[small('Reativar cartão','state.cards['+i+'].archived=false;go(12)')]:[small('Editar cartão','registerCard('+i+')'),small('Excluir cartão','deleteCard('+i+')')],...bills.map(b=>small('Detalhes da fatura','billDetails('+state.bills.indexOf(b)+')'))))
  }
  const loose=list.filter(x=>!cardAt(of(x)))
@@ -70,7 +72,7 @@ function cardsPage(){
  const categories=expanded().filter(x=>x[5]===cc&&cardFilter(x[7])&&cashDate(x).startsWith(m)).concat(future)
  const picker=cardList().length>1?sel('Cartão','chooseCard',opt('','Todos os cartões',selectedCard)+opts(cardList(),selectedCard),'selectedCard=this.value;go(12)'):''
  const chooser='<div class="billMonth"><button aria-label="Mês anterior" onclick="cardMonth(monthShift(invoicePeriod,-1))">‹</button><label>Mês da fatura<input type="month" value="'+m+'" onchange="if(this.value)cardMonth(this.value)"></label><button aria-label="Próximo mês" onclick="cardMonth(monthShift(invoicePeriod,1))">›</button></div>'
- const summary=card((cardList().length?'':'<p>Registre o cartão para cada compra entrar no mês em que a fatura vence.</p>')+gold('Registrar cartão','registerCard()')+'<p></p>'+btn('Registrar despesa no cartão','entry(6,-1,{pay:cc})','dark wide')+picker+chooser+
+ const summary=card((cardList().length?'':'<p>Registre o cartão para cada compra entrar no mês em que a fatura vence.</p>')+gold('Registrar cartão','registerCard()')+'<p></p>'+actions(btn('Registrar despesa','entry(6,-1,{pay:cc})','dark',6),small('Categorias','labelKind=6;go(13)'))+picker+chooser+
  tag((bills.length?'Fatura de ':'Compras de ')+monthName(m))+'<div class="summary">'+money(cardMonthTotal(m))+'</div>'+
  (future.length?'<small>Inclui '+money(sum(future))+' em parcelas previstas.</small>':'')+
  (categories.length?'<details><summary>Por categoria</summary>'+allCats().map(c=>{let v=sum(categories.filter(x=>x[4]===c));return v?row(esc(c),money(v)):''}).join('')+'</details>':'')+

@@ -59,7 +59,7 @@ function invoiceCards(){
  return [...new Set(all.map(v=>v.card))].map(name=>{
   const list=all.filter(v=>v.card===name)
   return card(tag('Cartão de crédito')+head(esc(name))+'<div class="row"><span>Faturas em aberto</span><b>'+money(round(list.reduce((s,v)=>s+v.v,0)))+'</b></div>'+
-   list.map((v,i)=>'<details'+(i?'':' open')+'><summary>Vence em '+isoDay(v.date)+' · '+money(v.v)+'</summary>'+v.items.map(x=>row(esc(partName(x))+'<small> · compra em '+isoDay(x[3])+'</small>',money(x[1]))).join('')+'</details>').join('')+
+   list.map(v=>fold('f'+name+v.date,'Vence em '+isoDay(v.date)+' · '+money(v.v),v.items.map(x=>row(esc(partName(x))+'<small> · compra em '+isoDay(x[3])+'</small>',money(x[1]))).join(''))).join('')+
    '<small>Cada compra entra em Despesas no mês em que a fatura vence. No dia do vencimento, a fatura sai daqui.</small>')
  }).join('')+
  openBills().map(b=>card(tag('Cartão de crédito')+head(esc(b.card))+row('Vence em '+isoDay(b.date),money(owing(b)))+small('Detalhes','billDetails('+state.bills.indexOf(b)+')'))).join('')+
@@ -149,7 +149,7 @@ const debtTag=o=>o.kind?esc(o.kind)+' · ':''
 const kindPick=(id,v)=>sel('Categoria',id,(state.labels[7].includes(v)?'':opt('','Sem categoria',''))+opts(state.labels[7],v))
 function newDebt(i=-1){
  if(i>=0)return partsDebt(i)
- modal('Cadastrar dívida','<form>'+sel('Categoria','cat',opt('','Escolha uma opção','')+opts(state.labels[7],'')+opt('+','Criar categoria…',''),'showCustom()')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div><small>Fatura de cartão não se cadastra aqui: ela aparece sozinha, com as compras que você anotou em Minhas despesas.</small>'+
+ modal('Registrar dívida','<form>'+sel('Categoria','cat',opt('','Escolha uma opção','')+opts(state.labels[7],'')+opt('+','Criar categoria…',''),'showCustom()')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div><small>Fatura de cartão não se registra aqui: ela aparece sozinha, com as compras que você anotou em Minhas despesas.</small>'+
   '<label>Para quem você deve?<input id="on" maxlength="36" placeholder="Ex.: banco, loja, parente"></label>'+
   '<label>Quantas parcelas faltam?<input id="count" type="number" inputmode="numeric" min="1" max="1200" required value="1"></label><small id="chint"></small>'+
   owedFree('Quanto você deve hoje? (R$)','oval')+owedDate('Quando você vai pagar?')+
@@ -283,11 +283,11 @@ function owedCards(){
  return owedList().map(o=>{
   const v=owedNow(o),plan=o.closed&&state.plans.some(d=>d.id===o.closed)
   const gone=round(o.log.reduce((s,x)=>s+owedSkip(x),0)),paid=round(o.log.reduce((s,x)=>s+(x.paid||0),0)-gone),q="('"+o.id+"')"
-  if(o.closed)return card(tag(plan?'Agora em parcelas':'Sem acordo')+head(esc(o.n))+'<p>'+(plan?'Acompanhe pelas parcelas do acordo.':'O cadastro das parcelas foi excluído. Se você ainda deve, toque abaixo.')+'</p>'+btn(plan?'O acordo foi quebrado':'Ainda devo','owedBroken'+q,'link')+btn('Excluir','owedDrop'+q,'link'))
+  if(o.closed)return card(tag(plan?'Agora em parcelas':'Sem acordo')+head(esc(o.n))+'<p>'+(plan?'Acompanhe pelas parcelas do acordo.':'O cadastro das parcelas foi excluído. Se você ainda deve, toque abaixo.')+'</p>'+debtTools(small(plan?'O acordo foi quebrado':'Ainda devo','owedBroken'+q),small('Excluir','owedDrop'+q)))
   return card(tag(o.unknown?'Valor ainda não informado':o.guar?'Você é fiador':v===0?gone?'Saiu das dívidas':'Quitada':esc(o.kind||'Sem parcela certa'))+head(esc(o.n))+
    (o.unknown?'<p>Peça o valor por escrito e anote aqui.</p>':'<div class="row"><span>'+(o.guar?'Não soma no seu total':'Você deve')+'</span><b>'+money(v)+'</b></div>')+
    (o.date&&(v||o.unknown)?row('Vence em',isoDay(o.date)):v&&!o.guar?'<p>Toque em Editar e escolha o dia do pagamento, para ela entrar em Minhas despesas.</p>':'')+
    (paid?row('Já pago',money(paid)):'')+row('Última atualização',isoDay(o.log.map(x=>x.date).sort().at(-1)))+
    (o.log.length>1?'<details><summary>Ver histórico</summary>'+o.log.map(x=>row(isoDay(x.date),money(x.v))).join('')+(owedLast(o).auto?'':owedLast(o).deal?'<small>Para voltar ao acordo, restaure pela Lixeira.</small>':btn('Desfazer a última anotação','owedUndo'+q,'link'))+'</details>':'')+
-   btn(o.unknown?'Já sei o valor':'Atualizar ou pagar','owedUpdate'+q,'dark')+(v>0?btn('Fiz um acordo em parcelas','owedDeal'+q,'link'):'')+btn('Editar','owedEdit'+q,'link')+btn('Excluir','owedDrop'+q,'link'))
+   btn(o.unknown?'Já sei o valor':'Atualizar ou pagar','owedUpdate'+q,'dark')+debtTools(v>0?small('Fiz um acordo em parcelas','owedDeal'+q):'',small('Editar','owedEdit'+q),small('Excluir','owedDrop'+q)))
  }).join('')}
