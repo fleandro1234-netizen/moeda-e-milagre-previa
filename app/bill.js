@@ -75,11 +75,9 @@ function cardsPage(){
  const summary=card((cardList().length?'':'<p>Registre o cartão para cada compra entrar no mês em que a fatura vence.</p>')+gold('Registrar cartão','registerCard()')+'<p></p>'+actions(btn('Registrar despesa','entry(6,-1,{pay:cc})','dark',6),small('Categorias','labelKind=6;go(13)'))+picker+chooser+
  tag((bills.length?'Fatura de ':'Compras de ')+monthName(m))+'<div class="summary">'+money(cardMonthTotal(m))+'</div>'+
  (future.length?'<small>Inclui '+money(sum(future))+' em parcelas previstas.</small>':'')+
- (categories.length?'<details><summary>Por categoria</summary>'+allCats().map(c=>{let v=sum(categories.filter(x=>x[4]===c));return v?row(esc(c),money(v)):''}).join('')+'</details>':'')+
- '<details'+(cardList().length?'':' open')+'><summary>Mais opções</summary>'+actions(cardList().length?btn('Editar ou excluir cartão','manageCards()'):'',btn('Parcelas futuras','go(8)'))+'</details>')
+ (categories.length?'<details><summary>Por categoria</summary>'+allCats().map(c=>{let v=sum(categories.filter(x=>x[4]===c));return v?row(esc(c),money(v)):''}).join('')+'</details>':''))
  return '<div class="grid"><div>'+summary+'</div><div>'+cardBlocks(m,a.concat(future))+'</div></div>'
 }
-function manageCards(){modal('Meus cartões',state.cards.map((c,i)=>row(esc(c.n)+(c.archived?' · arquivado':''),'Fecha '+c.close+' · Vence '+c.due)+actions(small('Editar','registerCard('+i+')'),c.archived?small('Reativar','state.cards['+i+'].archived=false;go(12)'):small('Excluir','deleteCard('+i+')'))).join('')+gold('Novo cartão','registerCard()'))}
 let resumeEntry=null
 function registerCard(i=-1,cb=null){resumeEntry=cb
  let c=state.cards[i]

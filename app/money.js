@@ -113,6 +113,7 @@ function moveLabel(k,old,n){
 }
 function renameLabel(k,old,n){moveLabel(k,old,n)}
 function labelDelete(i){
+ if(labelKind===9)return removeReserveCategory(i)
  const k=labelKind,list=state.labels[k],old=list[i]
  if(old==null)return
  const type=old.includes(sep)?'subcategoria':'categoria'
@@ -227,7 +228,7 @@ function ledgerLayout(k,tools,filters,history){
  const detailId=income?'incomeDetails':'detail'
  const reset=income?'clearIncomeFilters()':'clearExpenseFilters()'
  return '<div class="grid ledger"><div>'+card(head(title+' do mês')+'<p class="summary">'+money(sum(entries))+'</p>'+tools)+
- card(head('Detalhamento de '+label)+'<div id="'+detailId+'">'+rows(entries)+'</div>')+'</div><div>'+
+ card(fold('d'+k,'<h2 style="display:inline">Detalhamento de '+label+'</h2>','<div id="'+detailId+'">'+rows(entries)+'</div>','style="border:0;padding:0"'))+'</div><div>'+
  card(head('Histórico de '+label)+filters+small('Limpar filtros',reset)+history+'<div id="filteredRows"></div>')+'</div></div>'
 }
 function historyRows(entries){

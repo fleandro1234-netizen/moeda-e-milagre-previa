@@ -7,10 +7,14 @@ function closeTools(){const [from,y]=previousView||[1,0];go(from);scrollTo(0,y)}
 function editBudget(){
  form('Estimativas mensais',input('Renda prevista (R$)','budgetIncome',state.income)+input('Gastos sem parcelas cadastradas (R$)','budgetOut',state.out),()=>{state.income=val('budgetIncome');state.out=val('budgetOut')})
 }
+const reserveKinds=['Tesouro Direto','CDB','Poupança','Ações','Criptomoedas']
 function initReserves(){
- if(!state.reserves){
-   const names=['Poupança','CDB','LCI','Tesouro Direto','Ações','Criptomoedas']
-   state.reserves={pending:Math.round((state.res||0)*100),groups:names.map(name=>({name,cents:0}))}
+ state.reserves??={pending:Math.round((state.res||0)*100),groups:reserveKinds.map(name=>({name,cents:0})),sorted:true}
+ // conta de antes: as sugestões entram na ordem de hoje, e LCI sai se nunca foi usada
+ if(!state.reserves.sorted){
+   const place=g=>(reserveKinds.indexOf(g.name)+1)||99
+   state.reserves.groups=state.reserves.groups.filter(g=>g.name!=='LCI'||g.cents||g.custom).sort((a,b)=>place(a)-place(b))
+   state.reserves.sorted=true
  }
  updateReserveTotal()
 }
@@ -19,22 +23,29 @@ function updateReserveTotal(){
  state.res=(pending+groups.reduce((total,g)=>total+g.cents,0))/100
 }
 function saveReserves(){updateReserveTotal();go(9)}
+// As categorias de reserva são os próprios grupos com saldo; as outras ficam em state.labels.
+const labelNames=k=>k===9?state.reserves.groups.map(g=>g.name):state.labels[k]
+function reserveTaken(name,i=-1){
+ const key=n=>merchant(n).replace(/\s/g,'')
+ return !name||name==='+'||name.includes('›')||key(name)===key('A classificar')||state.reserves.groups.some((g,j)=>j!==i&&key(g.name)===key(name))
+}
 function reservesPage(){
  const {groups,pending}=state.reserves
  const own=state.reserves.goal!=null,target=own?state.reserves.goal/100:round(3*state.out)
  const pendingBox=pending?'<div class="info">'+row('A classificar',money(pending/100))+
  '<p>Este valor já faz parte do total. Distribua o saldo entre as categorias.</p>'+(groups.length?btn('Distribuir saldo','allocateReserve()','wide dark'):'')+small('Corrigir saldo a classificar','editReserve(-1)')+'</div>':''
  const overview=card(tag('Total em reservas')+'<p class="summary">'+money(state.res)+'</p>'+
- (groups.length?btn('Registrar reserva','editReserve()','gold wide',6):'')+pendingBox)
+ actions(btn('Registrar reserva','editReserve()','dark',6),small('Categorias','labelKind=9;go(13)'))+pendingBox)
  const reference=target?card(head('Meta de reserva')+'<small>'+(own?'Meta definida por você.':'Referência de três meses das despesas previstas.')+'</small>'+row('Objetivo',money(target))+
  (state.hide?'':'<progress value="'+Math.min(target,state.res)+'" max="'+target+'"></progress>')+row('Falta',money(Math.max(0,target-state.res)))+actions(btn('Editar meta','editReserveGoal()','dark'),btn('Excluir meta','deleteReserveGoal()','link'))):
  card(head('Meta de reserva')+'<small>Defina quanto você quer ter guardado.</small>'+btn('Incluir meta','editReserveGoal()','wide dark',6))
  const lines=groups.map((g,i)=>{
+   if(!g.cents)return ''
    const pct=state.res?100*g.cents/(state.res*100):0
    return '<div class="reserveItem"><button class="reserveLine" onclick="editReserve('+i+')"><span class="row"><span>'+esc(g.name)+'</span><strong>'+money(g.cents/100)+' ›</strong></span>'+
-    (state.hide||!g.cents?'':'<span class="reserveTrack"><span style="width:'+pct+'%"></span></span>')+'</button><button class="link reserveDelete" aria-label="Excluir categoria '+esc(g.name)+'" onclick="removeReserveCategory('+i+')">Excluir</button></div>'
+    (state.hide?'':'<span class="reserveTrack"><span style="width:'+pct+'%"></span></span>')+'</button><button class="link reserveDelete" aria-label="Excluir categoria '+esc(g.name)+'" onclick="removeReserveCategory('+i+')">Excluir</button></div>'
  }).join('')
- return '<div class="grid"><div>'+overview+reference+'</div>'+card(head('Reservas por categoria')+('<small>'+(groups.length?'Toque em uma categoria para atualizar o saldo.':'Crie uma categoria para registrar sua reserva.')+'</small>')+btn('Incluir categoria','newReserveCategory()','wide dark',6)+lines)+'</div>'
+ return '<div class="grid"><div>'+overview+reference+'</div>'+card(head('Detalhamento de reservas')+'<small>'+(lines?'Toque em uma categoria para atualizar o saldo.':'Quando você registrar uma reserva, ela aparece aqui.')+'</small>'+lines)+'</div>'
 }
 function editReserveGoal(){
  const months=round(3*state.out),now=state.reserves.goal>0?state.reserves.goal/100:months||''
@@ -43,36 +54,34 @@ function editReserveGoal(){
  $('dialog form').onsubmit=e=>{e.preventDefault();state.reserves.goal=Math.round(val('reserveGoal')*100);saveReserves()}
 }
 function deleteReserveGoal(){modal('Excluir meta?',msg('Suas reservas não serão alteradas. Só a meta sai da tela.')+wide('Excluir meta','state.reserves.goal=0;saveReserves()'))}
-function newReserveCategory(){
- modal('Nova categoria de reserva','<form>'+field('Nome da categoria','reserveName')+input('Saldo inicial (R$)','initialReserve',0)+'<p id="reserveError" role="alert"></p>'+gold('Salvar categoria','')+'</form>')
- $('dialog form').onsubmit=e=>{
-   e.preventDefault()
-   const name=str('reserveName').replace(/\s+/g,' '),groups=state.reserves.groups
-   const key=n=>merchant(n).replace(/\s/g,'')
-   if(!name||key(name)===key('A classificar')||groups.some(g=>key(g.name)===key(name)))return $('#reserveError').textContent='Escolha outro nome para a categoria.'
-   groups.push({name,cents:Math.round(val('initialReserve')*100),custom:true})
-   saveReserves()
- }
-}
 function editReserve(index=0){
- if(index!==-1&&!state.reserves.groups.length)return newReserveCategory()
  const {groups,pending}=state.reserves,prior=index===-1
- const categoryField=prior?'':sel('Categoria','reserveCategory',opts(groups.map(g=>g.name),groups[index].name))
+ const categoryField=prior?'':sel('Categoria','reserveCategory',opts(groups.map(g=>g.name),groups[index]?.name)+opt('+','Criar categoria…',groups[index]?'':'+'))+'<div id="otherReserve" hidden><label>Nova categoria<input id="reserveName" maxlength="36" pattern=".*\\S.*"></label></div>'
  modal(prior?'Corrigir saldo a classificar':'Registrar reserva','<form>'+categoryField+
- input('Saldo atual (R$)','reserveNow',(prior?pending:groups[index].cents)/100)+
- '<small>Informe o saldo total '+(prior?'que ainda falta classificar':'desta categoria')+'. O novo valor substitui o anterior.</small><p></p>'+gold('Salvar saldo','')+'</form><div id="customReserve"></div>')
+ input('Saldo atual (R$)','reserveNow',(prior?pending:groups[index]?.cents||0)/100)+
+ '<small>Informe o saldo total '+(prior?'que ainda falta classificar':'desta categoria')+'. O novo valor substitui o anterior.</small><p id="reserveError" role="alert"></p>'+gold('Salvar saldo','')+'</form><div id="customReserve"></div>')
  const select=$('#reserveCategory')
  function change(){
    index=select.selectedIndex
-   $('#reserveNow').value=groups[index].cents/100
-   $('#customReserve').innerHTML=small('Excluir categoria','removeReserveCategory('+index+')')
+   const g=groups[index]
+   $('#otherReserve').hidden=!!g
+   $('#reserveName').required=!g
+   $('#reserveNow').value=(g?.cents||0)/100
+   $('#customReserve').innerHTML=g?small('Excluir categoria','removeReserveCategory('+index+')'):''
  }
  if(select){select.onchange=change;change()}
  $('dialog form').onsubmit=e=>{
    e.preventDefault()
    const cents=Math.round(val('reserveNow')*100)
+   // zero serve para zerar um saldo que existe; numa categoria sem saldo, não registra nada
+   if(!prior&&!cents&&!groups[index]?.cents)return $('#reserveError').textContent='Digite um valor maior que zero.'
    if(prior)state.reserves.pending=cents
-   else groups[index].cents=cents
+   else if(groups[index])groups[index].cents=cents
+   else{
+     const name=str('reserveName').replace(/\s+/g,' ')
+     if(reserveTaken(name))return $('#reserveError').textContent='Escolha outro nome para a categoria.'
+     groups.push({name,cents,custom:true})
+   }
    saveReserves()
  }
 }
@@ -83,13 +92,19 @@ function removeReserveCategory(i,confirmed=false){
    const note=g.cents?'<p>O saldo de <b>'+money(g.cents/100)+'</b> vai para <b>A classificar</b>. O total das suas reservas continua igual.</p>':'<p>Esta categoria está sem saldo.</p>'
    return modal('Excluir categoria?',head(esc(g.name))+note+actions(btn('Cancelar','dialog.close()'),btn('Excluir categoria','removeReserveCategory('+i+',true)','dark')))
  }
+ const listing=page===13
  state.reserves.pending+=g.cents
  groups.splice(i,1)
- saveReserves()
+ updateReserveTotal()
+ go(listing?13:9)
+ if(listing){
+   $('#labelStatus').hidden=false
+   $('#labelStatus').textContent='Categoria excluída'+(temporary?' só nesta sessão.':'.')+(g.cents?' O saldo foi para A classificar.':'')
+ }
 }
 function allocateReserve(){
  const {groups,pending}=state.reserves
- if(!groups.length)return newReserveCategory()
+ if(!groups.length)return editReserve()
  modal('Distribuir saldo',row('A classificar',money(pending/100))+'<form>'+sel('Categoria','reserveDest',opts(groups.map(g=>g.name)))+
  input('Valor a distribuir (R$)','reservePart',pending/100,.01)+'<p id="reserveError" role="alert"></p>'+gold('Transferir para a categoria','')+'</form>')
  $('dialog form').onsubmit=e=>{
@@ -129,8 +144,8 @@ function upgradeLabels(){
  state.labels75=true
 }
 function manage(){
- const k=labelKind,list=state.labels[k]
- const tabs=actions(...[6,5,7].map(n=>btn(n===6?'Despesas':n===5?'Receitas':'Dívidas','labelKind='+n+';go(13)',k===n?'dark':'')))
+ const k=labelKind,list=labelNames(k)
+ const tabs='<div class="quick" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))">'+[6,5,7,9].map(n=>btn({6:'Despesas',5:'Receitas',7:'Dívidas',9:'Reservas'}[n],'labelKind='+n+';go(13)',k===n?'dark':'')).join('')+'</div>'
  function line(s,child=false){
    let i=list.indexOf(s)
    return '<div class="row line '+(child?'childLabel':'')+'"><span>'+esc(child?s.split(sep).at(-1):s)+'</span>'+actions(small('Editar','labelEdit('+i+')'),small('Excluir','labelDelete('+i+')'))+'</div>'
@@ -139,13 +154,19 @@ function manage(){
  (k===6?'<p>Use subcategorias para detalhar os gastos de uma mesma categoria.</p>'+roots().map(s=>line(s)+childrenOf(s).map(t=>line(t,true)).join('')).join(''):list.map(s=>line(s)).join('')))
 }
 function labelEdit(i,sub=false){
- const k=labelKind,list=state.labels[k],old=list[i],child=k===6&&(sub||old?.includes(sep))
+ const k=labelKind,list=labelNames(k),old=list[i],child=k===6&&(sub||old?.includes(sep))
  const type=child?'subcategoria':'categoria'
  const p=child?sel('Categoria principal','parent',opts(roots(),old?rootOf(old):roots().includes('Mercado')?'Mercado':roots()[0])):''
  modal((i<0?'Nova ':'Editar ')+type,'<form>'+p+field('Nome da '+type,'lab',old?.split(sep).at(-1)||'')+'<p id="labelError" role="alert"></p>'+btn('Salvar','','dark wide')+'</form>')
  $('dialog form').onsubmit=e=>{
    e.preventDefault()
    const raw=str('lab'),n=(child?str('parent')+sep:'')+raw
+   if(k===9){
+     if(reserveTaken(raw,i))return $('#labelError').textContent='Escolha outro nome para a categoria.'
+     if(i<0)state.reserves.groups.push({name:raw,cents:0,custom:true})
+     else state.reserves.groups[i].name=raw
+     return go(13)
+   }
    if(!raw||raw.includes('›')||raw==='+'||list.some((s,j)=>j!==i&&s.toLocaleLowerCase()===n.toLocaleLowerCase())){$('#labelError').textContent='Escolha outro nome, sem duplicar categorias nem usar › ou +.';return}
    if(i<0)list.push(n)
    else if(old!==n)list.forEach((s,j)=>{if(s===old||s.startsWith(old+sep)){list[j]=n+s.slice(old.length);renameLabel(k,s,list[j])}})
