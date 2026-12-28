@@ -129,4 +129,5 @@ dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{displ
 .sync button{padding:5px 12px;background:#1c2e44;color:#e6bc67}
 #saveWarning:not([hidden]){position:sticky;top:0;color:#672f18;background:#fff1db;padding:15px;z-index:20}
 #saveWarning button{margin:6px}
-@supports (-webkit-touch-callout:none){input[type=date],input[type=month]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{min-height:1.5em}}
+@supports (-webkit-touch-callout:none){input[type=date],input[type=month]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{min-height:1.5em}html{-webkit-text-size-adjust:100%}#reflection{font-size:16px}}
+@media(max-width:279px){header .brand{flex:1;min-width:0;font-size:16px}.brand i{flex:none;width:40px;height:44px;background-position:-9px center}.brand div{min-width:0;white-space:normal;line-height:1.15}nav button{padding:6px 1px;font-size:8px;overflow-wrap:normal}}

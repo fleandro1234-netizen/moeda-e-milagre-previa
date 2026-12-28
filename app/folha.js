@@ -30,7 +30,7 @@ function payReview(data={date:today,gross:'',net:'',category:incomeTypes[0],rows
  function addRow(r={value:'',category:''}){
    const line=document.createElement('div')
    line.className='payLine'
-   line.innerHTML='<label>Categoria do desconto<select required>'+opt('','Escolha uma opção',r.category)+opts(choices.filter(s=>!s.includes(sep)),rootOf(categoryDestination(6,r.category)||r.category))+more+'</select></label>'+fresh+'<label>Subcategoria<select></select></label><label>Valor (R$)<input required type="number" min="0.01" max="9999999" step="0.01" value="'+esc(r.value)+'"></label><div class="payChoice"><span></span><button type="button" class="link" aria-label="Remover desconto">Remover</button></div>'
+   line.innerHTML='<label>Categoria do desconto<select required>'+opt('','Escolha uma opção',r.category)+opts(choices.filter(s=>!s.includes(sep)),rootOf(categoryDestination(6,r.category)||r.category))+more+'</select></label>'+fresh+'<label>Subcategoria<select></select></label><label>Valor (R$)<input required type="number" inputmode="decimal" min="0.01" max="9999999" step="0.01" value="'+esc(r.value)+'"></label><div class="payChoice"><span></span><button type="button" class="link" aria-label="Remover desconto">Remover</button></div>'
    line.querySelector('button').onclick=()=>{line.remove();update()}
    pairCategory(...line.querySelectorAll('select'),categoryDestination(6,r.category)||r.category,choices)
    const [cat,sub]=line.querySelectorAll('select')
