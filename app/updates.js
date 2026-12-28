@@ -43,7 +43,7 @@ function reservesPage(){
    if(!g.cents)return ''
    const pct=state.res?100*g.cents/(state.res*100):0
    return '<div class="reserveItem"><button class="reserveLine" onclick="editReserve('+i+')"><span class="row"><span>'+esc(g.name)+'</span><strong>'+money(g.cents/100)+' ›</strong></span>'+
-    (state.hide?'':'<span class="reserveTrack"><span style="width:'+pct+'%"></span></span>')+'</button><button class="link reserveDelete" aria-label="Excluir categoria '+esc(g.name)+'" onclick="removeReserveCategory('+i+')">Excluir</button></div>'
+    (state.hide?'':'<span class="reserveTrack"><span style="width:'+pct+'%"></span></span>')+'</button><button class="link reserveDelete" aria-label="Excluir reserva '+esc(g.name)+'" onclick="clearReserve('+i+')">Excluir</button></div>'
  }).join('')
  return '<div class="grid"><div>'+overview+reference+'</div>'+card(head('Detalhamento de reservas')+'<small>'+(lines?'Toque em uma categoria para atualizar o saldo.':'Quando você registrar uma reserva, ela aparece aqui.')+'</small>'+lines)+'</div>'
 }
@@ -67,7 +67,7 @@ function editReserve(index=0){
    $('#otherReserve').hidden=!!g
    $('#reserveName').required=!g
    $('#reserveNow').value=(g?.cents||0)/100
-   $('#customReserve').innerHTML=g?small('Excluir categoria','removeReserveCategory('+index+')'):''
+   $('#customReserve').innerHTML=g?.cents?small('Excluir reserva','clearReserve('+index+')'):''
  }
  if(select){select.onchange=change;change()}
  $('dialog form').onsubmit=e=>{
@@ -84,6 +84,14 @@ function editReserve(index=0){
    }
    saveReserves()
  }
+}
+// Excluir a reserva apaga o valor; a categoria continua na lista de Categorias.
+function clearReserve(i,confirmed=false){
+ const g=state.reserves.groups[i]
+ if(!g)return
+ if(!confirmed)return modal('Excluir reserva?',row(esc(g.name),money(g.cents/100))+msg('Este valor sai do total das suas reservas e não vai para a Lixeira. A categoria continua em Categorias.')+actions(btn('Cancelar','dialog.close()'),btn('Excluir reserva','clearReserve('+i+',true)','dark')))
+ g.cents=0
+ saveReserves()
 }
 function removeReserveCategory(i,confirmed=false){
  const {groups}=state.reserves,g=groups[i]
