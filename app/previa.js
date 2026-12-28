@@ -20,7 +20,7 @@ const remote=(()=>{
      }
      try{initial=JSON.parse(raw)}catch{initial=null}
      if(!initial||typeof initial!=='object'||Array.isArray(initial))initial=null
-     for(const file of ['app','fin','parcelas','cartoes','money','bill','path','updates','folha','saldos','start']){
+     for(const file of ['app','fin','parcelas','cartoes','money','bill','path','updates','folha','saldos','juntar','start']){
        await new Promise((ok,fail)=>{
          const script=document.createElement('script')
          script.src=file+'.js';script.onload=ok;script.onerror=fail
@@ -52,7 +52,9 @@ const remote=(()=>{
    location.replace('login.html')
  }
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ // Na prévia a conta mora num aparelho só: nunca há aviso de mudança em dois.
+ const notes=()=>[]
  // Na prévia não há entrada que vença: a pergunta que as telas fazem antes de concluir uma missão responde sempre que sim.
- return {boot,save,download,logout,retry,entered:async()=>true,initial:()=>initial}
+ return {boot,notes,save,download,logout,retry,entered:async()=>true,initial:()=>initial}
 })()
 remote.boot()

@@ -133,3 +133,11 @@ dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{displ
 #saveWarning button{margin:6px}
 @supports (-webkit-touch-callout:none){input[type=date],input[type=month]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{min-height:1.5em}html{-webkit-text-size-adjust:100%}#reflection{font-size:16px}}
 @media(max-width:279px){header .brand{flex:1;min-width:0;font-size:16px}.brand i{flex:none;width:40px;height:44px;background-position:-9px center}.brand div{min-width:0;white-space:normal;line-height:1.15}nav button{padding:6px 1px;font-size:8px;overflow-wrap:normal}}
+/* revisão de layout de 28/12: "Salvo" legível, letra de 12 no mínimo, toque de 44 sem mudar o desenho, botões do Perfil separados */
+.sync small{color:inherit}
+.eyebrow,.intro .eyebrow,.tag,.months,.bars button,.card .accountBars button{font-size:12px}
+@media(min-width:280px) and (max-width:850px){nav button{font-size:12px;padding:7px 3px}}
+.sync button,.intro button,.quick button,.receipt button{position:relative}
+.sync button::after,.intro button::after,.quick button::after,.receipt button::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);transform:translateY(-50%)}
+.receipt .quick{row-gap:12px}
+.stack{display:grid;gap:8px}.card .stack .wide{margin:0}

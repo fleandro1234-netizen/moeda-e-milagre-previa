@@ -194,8 +194,9 @@ const courseExample={title:'Finanças à luz da Bíblia',description:'Organize a
 function learn(){
  const tabs='<div class="studyTabs">'+['Cursos','Aulas gratuitas'].map((s,i)=>btn(s,'learnTab='+i+';go(3)',learnTab===i?'gold':'')).join('')+'</div>'
  if(learnTab)return tabs+freeLessons()
- const list=catalog().length?catalog():[courseExample]
- return tabs+'<div class="grid">'+list.map((t,i)=>card((i===0?art:'')+tag(!catalog().length?'Prévia · curso ilustrativo':t.url?'Inscrições abertas':'Em breve')+head(esc(t.title))+'<p>'+esc(t.description)+'</p><details><summary>Ver programa</summary><ol>'+t.program.split('\n').filter(v=>v.trim()).map(v=>'<li>'+esc(v)+'</li>').join('')+'</ol></details><div class="saleRow"><b>'+t.price.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+'</b>'+(t.url&&safeSale(t.url)?'<a rel="noopener noreferrer" target="_blank" class="saleLink" href="'+esc(t.url)+'">Comprar curso ↗</a>':btn('Ver aula gratuita','learnTab=1;go(3)','dark'))+'</div>')).join('')+'</div>'
+ const list=catalog()
+ if(!list.length)return tabs+'<div class="grid">'+card(art+head('Cursos')+'<p>Ainda não há curso disponível. Enquanto isso, veja as aulas gratuitas.</p>'+btn('Ver aula gratuita','learnTab=1;go(3)','dark wide'))+'</div>'
+ return tabs+'<div class="grid">'+list.map((t,i)=>card((i===0?art:'')+tag(t.url?'Inscrições abertas':'Em breve')+head(esc(t.title))+'<p>'+esc(t.description)+'</p><details><summary>Ver programa</summary><ol>'+t.program.split('\n').filter(v=>v.trim()).map(v=>'<li>'+esc(v)+'</li>').join('')+'</ol></details><div class="saleRow"><b>'+t.price.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+'</b>'+(t.url&&safeSale(t.url)?'<a rel="noopener noreferrer" target="_blank" class="saleLink" href="'+esc(t.url)+'">Comprar curso ↗</a>':btn('Ver aula gratuita','learnTab=1;go(3)','dark'))+'</div>')).join('')+'</div>'
 }
 function safeSale(url){try{let u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password}catch{return false}}
 function courseAdmin(){

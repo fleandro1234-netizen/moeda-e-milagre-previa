@@ -272,8 +272,10 @@ function postDue(){
  for(const o of owedList()){
   const v=owedNow(o)
   if(!owedCounts(o)||!v||!o.date||o.date>today)continue
-  const line={id:unique(),date:o.date,v:0,paid:v,more:0,auto:true,was:{date:o.date,unknown:false}}
-  state.items.push(['Pagamento · '+o.n,v,6,o.date,categoryDestination(6,'Dívidas')||allCats()[0],'Não informado',null,null,{id:unique(),from:line.id}])
+  // o mesmo vencimento tem o mesmo identificador em qualquer aparelho: quem abriu depois reconhece que ele já entrou
+  let id=o.id.slice(0,40)+'-'+o.date;while(o.log.some(l=>l.id===id)||state.items.some(x=>x[8]?.id===id))id+='-2'
+  const line={id,date:o.date,v:0,paid:v,more:0,auto:true,was:{date:o.date,unknown:false}}
+  state.items.push(['Pagamento · '+o.n,v,6,o.date,categoryDestination(6,'Dívidas')||allCats()[0],'Não informado',null,null,{id,from:id}])
   delete o.date;o.log.push(line)
  }
  // dívida quitada de uma vez: se a pessoa desfizer, os vencimentos que passaram ainda precisam entrar
