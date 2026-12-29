@@ -27,7 +27,7 @@ function init7(){
  state.journey??={course:personal?0:1,done:tasks.slice(0,state.day).map((_,i)=>7+i),awards:[],notes:{}}
 }
 function menu(){if(!state.name)return;modal('Moeda e Milagre',[0,1,5,6,7,8,13,15,2,3,4].map(i=>btn(names[i],'go('+i+')','wide link')).join(''))}
-function profile(){return '<div class="grid">'+card(head(esc(state.name))+tag(personal?'Área pessoal':'Demonstração')+actions(btn('Editar nome','rename()'),btn('Gerenciar cursos','courseAdmin()'))+'<p>'+esc(state.sources.join(' · ')||'Escolha suas fontes de renda')+'</p>'+'<div class="stack">'+wide('Como você recebe?','preferences()')+wide('Baixar meus dados','remote.download()')+(remote.account?wide('Minha conta','remote.account()'):'')+'</div>')+card(head('Organização')+[13,15,2].map(i=>btn(names[i]+' →','go('+i+')','wide link')).join('') )+'</div>'}
+function profile(){return '<div class="grid">'+card(head(esc(state.name))+tag(personal?'Área pessoal':'Demonstração')+actions(btn('Editar nome','rename()'))+'<p>'+esc(state.sources.join(' · ')||'Escolha suas fontes de renda')+'</p>'+'<div class="stack">'+wide('Como você recebe?','preferences()')+wide('Baixar meus dados','remote.download()')+(remote.account?wide('Minha conta','remote.account()'):'')+'</div>')+card(head('Organização')+[13,15,2].map(i=>btn(names[i]+' →','go('+i+')','wide link')).join('') )+'</div>'}
 function preferences(){form('Como você recebe?','<p>Selecione uma ou mais fontes de renda.</p>'+sources.map((s,i)=>'<label class="check"><input type="checkbox" id="source'+i+'" '+(state.sources.includes(s)?'checked':'')+'>'+s+'</label>').join(''),()=>{state.sources=sources.filter((s,i)=>$('#source'+i).checked)})}
 const keyFor=(k,x)=>k==='items'?meta(x).id:x.id
 function binSave(title,fn){
@@ -259,7 +259,7 @@ function refreshIncome(){
  const months=chartMonths(incomeRange).filter(m=>m<=month).length
  const average=months?'<small>Média mensal · '+money(total/months)+'</small>':''
  const groups=state.labels[5].map((c,i)=>[c,sum(selected.filter(x=>x[4]===c)),i]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])
- const breakdown=incomeFilter||!groups.length?'':head('Por categoria')+groups.map(([c,v,i])=>'<button class="group" onclick="incomeByCategory('+i+')"><span class="row"><span>'+esc(c)+'</span><strong>'+money(v)+'</strong></span><div class="bar" style="width:'+v/total*100+'%"></div></button>').join('')
+ const breakdown=incomeFilter||!groups.length?'':head('Por categoria')+groups.map(([c,v,i])=>'<button class="group" onclick="incomeByCategory('+i+')"><span class="row"><span>'+esc(c)+'</span><strong>'+money(v)+'</strong></span>'+(state.hide?'':'<div class="bar" style="width:'+v/total*100+'%"></div>')+'</button>').join('')
  $('#incomeTotals').innerHTML='<p></p>'+tag(esc(incomeFilter)||'Total selecionado')+'<div class="summary">'+money(total)+'</div>'+average+trend+breakdown
  historyRows(selected)
 
@@ -326,7 +326,7 @@ function entry(k,i=-1,x={},message=''){
   $('#timesHint').textContent=(n>1?n+' parcelas'+(first===rest?' de '+money(rest):': a primeira de '+money(first)+' e as outras de '+money(rest))+'. A primeira entra':'Entra')+' em Despesas na fatura de '+isoDay(due)+(due>today?'. Até lá, fica em Minhas dívidas.':'.')
  }
  $('dialog form').oninput=$('dialog form').onchange=hint;hint()
- let allow=''
+ let allow='',longAgo=old?.[3]
  $('dialog form').onsubmit=e=>{e.preventDefault()
  if(str('cat')==='+'&&(!str('custom')||str('custom').includes('›')||str('custom')==='+')){$('#notice').textContent='Confira o nome da categoria.';return}
  let t=str('cat')==='+'?str('custom'):str(k===6?'sub':'cat'),item=[k===6&&old&&old[0]!==old[4]?old[0]:t,val('v'),k,str('date'),t,k===6&&!isOpeningBalance(t)?str('payType'):null,old?.[6]||null,null,old?meta(old):{id:unique()}]
@@ -335,6 +335,7 @@ function entry(k,i=-1,x={},message=''){
  if(total<n){$('#notice').textContent='O valor é pequeno demais para esse número de parcelas.';return}
  if(item[5]===cc)item[7]=card?card.n:str('cardName')
  if(n>1)item[1]=(Math.floor(total/n)+total%n)/100
+ if(item[3]!==longAgo&&item[3].slice(0,7)<monthShift(month,-12)){longAgo=item[3];$('#notice').textContent='Esta data é de '+monthName(longAgo.slice(0,7))+'. Salve novamente só se estiver certa.';return}
  let key=JSON.stringify(item.slice(0,8))
  if(key!==allow&&state.items.some(a=>!group.includes(a)&&near(a,item))){allow=key;$('#notice').textContent='Já existe um lançamento parecido. Salve novamente só se forem compras ou recebimentos diferentes.';return}
  if(!state.labels[k].includes(t))state.labels[k].push(t)

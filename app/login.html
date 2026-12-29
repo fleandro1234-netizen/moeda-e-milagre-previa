@@ -4,7 +4,14 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1829;color:#122235;font:16px system-ui;display:grid;place-items:center;min-height:100svh}main{width:min(90%,420px);text-align:center}img{width:100px;border-radius:20px}h1{font:700 34px Georgia;color:#fff3da}form{background:#faf5e8;border-radius:20px;padding:26px;text-align:left}input,button{display:block;width:100%;font:inherit;padding:13px;border:1px solid #bec8ce;border-radius:12px;margin-top:10px}button{background:#162b43;color:#fff3da;font-weight:bold;margin-top:20px}small{display:block;margin-top:14px}p{color:#92321e}
 label{display:block}label+label{margin-top:16px}nav{margin-top:18px;text-align:center}nav a{display:block;padding:8px;color:#162b43}button:disabled{opacity:.6}
-img{content:url(marca.jpg);width:min(220px,60vw);height:auto;aspect-ratio:1;border-radius:36px}
+img{content:url(marca.jpg);width:min(380px,100%);height:auto;aspect-ratio:990/680;border-radius:0}
+/* o olhinho para ver a senha, posto pelo conta.js */
+.pw{display:block;position:relative}.pw input{padding-right:54px}
+.pw button{position:absolute;right:0;top:0;bottom:0;width:50px;margin:0;padding:0;border:0;background:none;color:#162b43;display:grid;place-items:center;cursor:pointer}
+.pw button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pw button[aria-pressed=false] .off{display:none}
+.pw button:focus-visible{outline:3px solid #b5852c;outline-offset:-4px}
+input::-ms-reveal{display:none}
 </style>
 <main><img src="identidade.jpeg" alt=""><h1>Moeda e Milagre</h1>
 <form data-form="entrar"><label>E-mail<input type="email" id="email" autocomplete="username" required></label>

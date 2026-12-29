@@ -30,7 +30,7 @@ function report(){
 period=str('period');payment=str('payment');category=str('subFilter')||str('catFilter')
 let base=expanded().concat(expectedCardItems()).filter(x=>x[2]===6&&shownOn(cashDate(x))&&inCategory(x[4],category)),a=base.filter(x=>!payment||x[5]===payment),total=sum(a),by=(category?allCats():roots()).map(c=>[c,sum(a.filter(x=>category?x[4]===c:inCategory(x[4],c))),allCats().indexOf(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])
 let chart=monthlyTrend(period,a)
-$('#totals').innerHTML='<p></p>'+tag(esc(category)||'Total selecionado')+'<div class="summary">'+money(total)+'</div>'+(a.some(x=>x[8]?.forecast)?'<small>Inclui '+money(sum(a.filter(x=>x[8]?.forecast)))+' em parcelas previstas.</small>':'')+chart+head('Detalhamento')+by.map(([c,v,i])=>'<button class="group" onclick="filterCat('+i+')"><span class="row"><span>'+esc(category&&category===c&&childrenOf(c).length?'Sem subcategoria':c)+'</span><strong>'+money(v)+'</strong></span><div class="bar" style="width:'+v/total*100+'%"></div></button>').join('')+(category?btn('Todas as categorias','filterCat(-1)','link'):'')+'<p class="muted">No crédito, vale o mês de vencimento da fatura. O pagamento não gera outra despesa.</p>'
+$('#totals').innerHTML='<p></p>'+tag(esc(category)||'Total selecionado')+'<div class="summary">'+money(total)+'</div>'+(a.some(x=>x[8]?.forecast)?'<small>Inclui '+money(sum(a.filter(x=>x[8]?.forecast)))+' em parcelas previstas.</small>':'')+chart+head('Detalhamento')+by.map(([c,v,i])=>'<button class="group" onclick="filterCat('+i+')"><span class="row"><span>'+esc(category&&category===c&&childrenOf(c).length?'Sem subcategoria':c)+'</span><strong>'+money(v)+'</strong></span>'+(state.hide?'':'<div class="bar" style="width:'+v/total*100+'%"></div>')+'</button>').join('')+(category?btn('Todas as categorias','filterCat(-1)','link'):'')+'<p class="muted">No crédito, vale o mês de vencimento da fatura. O pagamento não gera outra despesa.</p>'
 const due=dueBox(period,category,payment,true);$('#due').innerHTML=due?'<details><summary>Parcelas do período</summary>'+due+'</details>':'';historyRows(a)
 }
 function clearExpenseFilters(){
@@ -45,8 +45,8 @@ function add(){
 
 function monthlyTrend(range,items){
  const ms=chartMonths(range)
- if(!ms.length)return ''
+ if(!ms.length||state.hide)return ''
  const data=ms.map(m=>sum(items.filter(x=>cashDate(x).startsWith(m)))),max=Math.max(...data,1)
  const selected=ms.includes(month)?ms.indexOf(month):ms.length-1
- return '<section class="trend">'+head('Mês a mês')+'<small>'+monthName(ms[0])+' a '+monthName(ms.at(-1))+'</small><div class="bars">'+ms.map((m,i)=>'<button aria-label="'+monthName(m)+' · '+money(data[i])+'" onclick="showMonth('+i+')" aria-pressed="'+(i===selected)+'"><i style="height:'+Math.max(2,100*data[i]/max)+'%"></i><span>'+monthName(m).slice(0,3)+'</span></button>').join('')+'</div><div id="monthValue" aria-live="polite">'+monthName(ms[selected])+' · '+money(data[selected])+'</div></section>'
+ return '<section class="trend">'+head('Mês a mês')+'<small>'+monthName(ms[0])+' a '+monthName(ms.at(-1))+'</small><div class="bars">'+ms.map((m,i)=>'<button aria-label="'+monthName(m)+' · '+money(data[i])+'" onclick="showMonth('+i+')" aria-pressed="'+(i===selected)+'"><i style="height:'+(data[i]&&Math.max(2,100*data[i]/max))+'%"></i><span>'+monthName(m).slice(0,3)+'</span></button>').join('')+'</div><div id="monthValue" aria-live="polite">'+monthName(ms[selected])+' · '+money(data[selected])+'</div></section>'
 }

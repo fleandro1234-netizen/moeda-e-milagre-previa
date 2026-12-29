@@ -180,6 +180,8 @@ function pickForecast(key){
  forecastPick=key;$('#forecastView').innerHTML=forecastChart()
  document.querySelector('#forecastView [aria-pressed=true]')?.focus({preventScroll:true})
 }
+// No teclado, o ano chega algarismo por algarismo (0002, 0020…): só o ano inteiro muda a tela.
+const wholeMonth=v=>v>='1900'&&v<'2201'
 function planPage(){
  const m=planMonth,cards=openCardItems(m),debts=openDebtItems(m),shut=(key,title,body)=>card(fold(key,'<h2 style="display:inline">'+title+'</h2>',body,'style="border:0;padding:0"'))
  const line=k=>'<button class="course" onclick="forecastList('+k+')"><span>'+forecastName[k]+'</span><b>'+money(state[k===5?'income':'out'])+' ›</b></button>'
@@ -187,7 +189,7 @@ function planPage(){
   const mine=cards.filter(o=>o.card===n)
   return '<div>'+row('<b>'+esc(n||'Sem cartão cadastrado')+'</b><small> · vence em '+[...new Set(mine.map(o=>o.date))].sort().map(isoDay).join(' e ')+'</small>',money(round(mine.reduce((s,o)=>s+o.x[1],0))))+
    mine.map(({x})=>row(esc(x[0])+(x[8]?.count>1?' · '+x[8].part+'/'+x[8].count:''),money(x[1]))).join('')+'</div>'}).join('')
- return '<div class="grid"><div>'+card(head('Meu orçamento mensal')+'<label>Mês<input type="month" value="'+m+'" onchange="if(this.value){planMonth=this.value;go(8)}"></label>'+line(5)+line(6)+
+ return '<div class="grid"><div>'+card(head('Meu orçamento mensal')+'<label>Mês<input type="month" value="'+m+'" onchange="if(wholeMonth(this.value)){planMonth=this.value;go(8)}"></label>'+line(5)+line(6)+
    row('Cartão de crédito',money(openCard(m)))+row('Dívidas',money(openDebt(m)))+row('Resultado previsto',money(forecastResult(m)))+'<small>Cartão de crédito e dívidas mostram só o que ainda não foi pago.</small>')+
   shut('pm','Total de parcelas por mês',Array.from({length:12},(_,i)=>{const d=monthShift(m,i);return row(monthName(d),money(round(openCard(d)+openDebt(d))))}).join(''))+
   shut('pc','Parcelas do cartão de crédito do mês',groups||'<p>Nada em aberto no cartão neste mês.</p>')+

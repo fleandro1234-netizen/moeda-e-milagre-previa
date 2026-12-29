@@ -157,6 +157,7 @@ function newDebt(i=-1){
  const f=$('dialog form'),label=(id,t)=>{$('#'+id).closest('label').firstChild.data=t}
  const warned=new Set(),warn=(id,t)=>!warned.has(id)&&(warned.add(id),owedSay(t),true)
  f.oninput=()=>{
+  owedSay('')
   const n=val('count'),many=n>1
   $('#chint').textContent=many?'Conte só as que ainda vão vencer. O que está atrasado você lança direto em Minhas despesas.':'Se não é parcelada, deixe 1.'
   label('oval',many?'Valor de cada parcela (R$)':'Quanto você deve hoje? (R$)')
@@ -250,7 +251,7 @@ function quitPlan(id){
  modal('Quitar o que falta',row('Faltam '+left.length+' parcelas',money(total))+'<form>'+input('Quanto você pagou para quitar? (R$)','paidNow','',.01)+'<label>Pago em<input type="date" id="when" required min="1900-01-01" max="'+today+'" value="'+today+'"></label>'+sel('Forma de pagamento','method',opts(methods.filter(m=>m!==cc),'Pix'))+'<div id="ocalc"></div><p id="oerr" role="alert"></p>'+btn('Quitar dívida','','gold wide')+'</form>')
  const f=$('dialog form')
  let allow=''
- f.oninput=()=>{const gap=round(total-val('paidNow'));$('#ocalc').innerHTML=str('paidNow')?row(gap<0?'Pagou a mais':'Você economizou',money(Math.abs(gap))):''}
+ f.oninput=()=>{owedSay('');const gap=round(total-val('paidNow'));$('#ocalc').innerHTML=str('paidNow')?row(gap<0?'Pagou a mais':'Você economizou',money(Math.abs(gap))):''}
  f.onsubmit=e=>{e.preventDefault()
   const x=['Quitação · '+d.n,val('paidNow'),6,str('when'),d.cat,str('method'),left[0].key,null,{id:unique()}],key=JSON.stringify(x.slice(0,8))
   if(key!==allow&&state.items.some(a=>!a[6]&&near(a,x))){allow=key;return owedSay('Já existe uma despesa parecida em Despesas. Salve de novo só se for outro pagamento.')}

@@ -71,7 +71,7 @@ function cardsPage(){
  const bills=state.bills.filter(b=>cardFilter(b.card)&&b.date.startsWith(m))
  const categories=expanded().filter(x=>x[5]===cc&&cardFilter(x[7])&&cashDate(x).startsWith(m)).concat(future)
  const picker=cardList().length>1?sel('Cartão','chooseCard',opt('','Todos os cartões',selectedCard)+opts(cardList(),selectedCard),'selectedCard=this.value;go(12)'):''
- const chooser='<div class="billMonth"><button aria-label="Mês anterior" onclick="cardMonth(monthShift(invoicePeriod,-1))">‹</button><label>Mês da fatura<input type="month" value="'+m+'" onchange="if(this.value)cardMonth(this.value)"></label><button aria-label="Próximo mês" onclick="cardMonth(monthShift(invoicePeriod,1))">›</button></div>'
+ const chooser='<div class="billMonth"><button aria-label="Mês anterior" onclick="cardMonth(monthShift(invoicePeriod,-1))">‹</button><label>Mês da fatura<input type="month" value="'+m+'" onchange="if(wholeMonth(this.value))cardMonth(this.value)"></label><button aria-label="Próximo mês" onclick="cardMonth(monthShift(invoicePeriod,1))">›</button></div>'
  const summary=card((cardList().length?'':'<p>Registre o cartão para cada compra entrar no mês em que a fatura vence.</p>')+gold('Registrar cartão','registerCard()')+'<p></p>'+actions(btn('Registrar despesa','entry(6,-1,{pay:cc})','dark',6),small('Categorias','labelKind=6;go(13)'))+picker+chooser+
  tag((bills.length?'Fatura de ':'Compras de ')+monthName(m))+'<div class="summary">'+money(cardMonthTotal(m))+'</div>'+
  (future.length?'<small>Inclui '+money(sum(future))+' em parcelas previstas.</small>':'')+

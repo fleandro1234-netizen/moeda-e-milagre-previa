@@ -67,7 +67,7 @@ function otherPages(){
 if(page===11)return purchase()
 if(page===9)return reservesPage()
 let g=state.goal,s=state.saved
-return card(head(esc(state.goalName||'Meu próximo sonho'))+'<p>Acompanhe seu objetivo separadamente do saldo.</p>'+row('Guardado',money(s))+row('Objetivo',money(g))+(g?'<progress value="'+s+'" max="'+g+'"></progress>'+row('Falta',money(Math.max(0,g-s)))+(s>=g?'Parabéns, '+esc(state.name)+'! Meta alcançada.':''):'')+btn('Editar meta','editGoal()','dark')+(g?btn('Excluir meta','deleteGoal()','link'):''))}
+return card(head(esc(state.goalName||'Meu próximo sonho'))+'<p>Acompanhe seu objetivo separadamente do saldo.</p>'+row('Guardado',money(s))+row('Objetivo',money(g))+(g?(state.hide?'':'<progress value="'+s+'" max="'+g+'"></progress>')+row('Falta',money(Math.max(0,g-s)))+(s>=g?'Parabéns, '+esc(state.name)+'! Meta alcançada.':''):'')+btn('Editar meta','editGoal()','dark')+(g?btn('Excluir meta','deleteGoal()','link'):''))}
 let balancePeriod='last3',balanceSelection=''
 function accountMonths(){
  const data=new Map()

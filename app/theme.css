@@ -84,7 +84,7 @@ dialog .movementGroup button.movementChoice{margin:0;background:#ede5d6;color:va
 #payForm label{min-width:0;margin:6px 0}
 #payForm input,#payForm select{width:100%;min-width:0;font-size:16px;padding:10px}
 #payForm .payLine label{font-size:13px}
-#payError{color:#8a321e;font-weight:600}
+#payError,#oerr{color:#8a321e;font-weight:600}
 #reconcilePay:not(:empty){padding:12px;background:#ede5d6;border-radius:12px}
 @media(max-width:480px){.incomeFilters{grid-template-columns:1fr}.incomeFilters select{width:100%}}
 #labelStatus{padding:12px 14px;background:#e0ecdf;color:#21462d;border-radius:12px}
@@ -132,7 +132,7 @@ dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{displ
 #saveWarning:not([hidden]){position:sticky;top:0;color:#672f18;background:#fff1db;padding:15px;z-index:20}
 #saveWarning button{margin:6px}
 @supports (-webkit-touch-callout:none){input[type=date],input[type=month]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{min-height:1.5em}html{-webkit-text-size-adjust:100%}#reflection{font-size:16px}}
-@media(max-width:279px){header .brand{flex:1;min-width:0;font-size:16px}.brand i{flex:none;width:40px;height:44px;background-position:-9px center}.brand div{min-width:0;white-space:normal;line-height:1.15}nav button{padding:6px 1px;font-size:8px;overflow-wrap:normal}}
+@media(max-width:279px){.hero .big{font-size:clamp(16px,10vw,28px)}.hero .two{grid-template-columns:1fr}.hero .line strong{max-width:none}header .brand{flex:1;min-width:0;font-size:16px}.brand i{flex:none;width:40px;height:44px;background-position:-9px center}.brand div{min-width:0;white-space:normal;line-height:1.15}nav button{padding:6px 1px;font-size:8px;overflow-wrap:normal}}
 /* revisão de layout de 28/12: "Salvo" legível, letra de 12 no mínimo, toque de 44 sem mudar o desenho, botões do Perfil separados */
 .sync small{color:inherit}
 .eyebrow,.intro .eyebrow,.tag,.months,.bars button,.card .accountBars button{font-size:12px}
