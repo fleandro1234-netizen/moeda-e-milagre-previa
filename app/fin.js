@@ -1,4 +1,4 @@
-const cc='Cartão de crédito',cats=['Roupa','Sapato','Mercado','Moradia','Transporte','Saúde','Contas da casa','Educação','Lazer','Restaurantes','Beleza','Generosidade','Dívidas','Outros'],methods=[cc,'Pix','Débito','Dinheiro','Boleto','Transferência','Outro','Desconto em folha','Não informado'],yr=month.slice(0,4)
+const cc='Cartão de crédito',cats=['Roupa','Sapato','Mercado','Moradia','Transporte','Saúde','Contas da casa','Educação','Lazer','Restaurantes','Beleza','Generosidade','Dívidas'],methods=[cc,'Pix','Débito','Dinheiro','Boleto','Transferência','Outro','Desconto em folha','Não informado'],yr=month.slice(0,4)
 let period='last3',category='',payment=''
 function classify(name){
 return [/roupa|vestido|calça|blusa|camisa|moda/i,/sapato|tênis|calçado|sandália/i,/mercado|supermerc|hortifruti|atacad/i,/moradia|aluguel/i,/transporte|uber|gasolina/i,/saúde|farm[aá]cia/i,/água|internet|energia/i,/curso|escola/i,/lazer|cinema/i,/restaurante|lanchonete/i,/beleza|salão/i,/generosidade/i,/empréstimo/i].map((r,i)=>r.test(name)?cats[i]:'').find(Boolean)||'Outros'}

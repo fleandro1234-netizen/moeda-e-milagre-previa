@@ -144,7 +144,7 @@ function oneCardRule(){
 
 // Um formulário só, como o de despesa.
 // As categorias de dívida ficam em state.labels[7], ao lado das de receita (5) e de despesa (6): dá para criar, editar e excluir.
-const debtKinds=['Empréstimo','Financiamento','Carnê ou crediário','Acordo','Parente ou amigo','Imposto','Outra']
+const debtKinds=['Empréstimo','Financiamento','Carnê ou crediário','Acordo','Parente ou amigo','Imposto']
 const debtTag=o=>o.kind?esc(o.kind)+' · ':''
 const kindPick=(id,v)=>sel('Categoria',id,(state.labels[7].includes(v)?'':opt('','Sem categoria',''))+opts(state.labels[7],v)+createCat())
 function newDebt(i=-1){
@@ -178,7 +178,7 @@ function newDebt(i=-1){
   if(twin&&warn(key,'Você já cadastrou uma dívida com esse nome. Salve de novo só se for outra.'))return
   if(fresh)state.labels[7].push(kind)
   if(n>1){
-   const d={n:name,kind,p:v,count:n,date:str('odue'),cat:categoryDestination(6,'Dívidas')||allCats()[0],id:++state.counter}
+   const d={n:name,kind,p:v,count:n,date:str('odue'),cat:debtCategory(),id:++state.counter}
    state.plans.push(d);planMonth=period=d.date.slice(0,7);category=payment=''
   }else owedList().push({id:unique(),k:'aberta',kind,n:name,date:str('odue'),log:[{id:unique(),date:today,v}]})
   state.has=1;go(7)}}
@@ -198,7 +198,7 @@ function owedUpdate(id){
   $('#ocalc').innerHTML=row('Vai ficar devendo',money(Math.max(0,s.v)))+(o.unknown?'':row('Entra em Despesas',money(s.paid)))
  }
  f.onsubmit=e=>{e.preventDefault()
-  const s=step(),d=str('owhen'),cat=categoryDestination(6,'Dívidas')||allCats()[0]
+  const s=step(),d=str('owhen'),cat=debtCategory()
   if($('#oquit')?.checked&&!s.paid)return owedSay('Digite quanto você pagou.')
   if(s.v<0)return owedSay('O pagamento ficou maior que a dívida. Confira os números.')
   if(o.unknown&&s.v<=0)return owedSay('Digite quanto você deve.')
@@ -277,7 +277,7 @@ function postDue(){
   // o mesmo vencimento tem o mesmo identificador em qualquer aparelho: quem abriu depois reconhece que ele já entrou
   let id=o.id.slice(0,40)+'-'+o.date;while(o.log.some(l=>l.id===id)||state.items.some(x=>x[8]?.id===id))id+='-2'
   const line={id,date:o.date,v:0,paid:v,more:0,auto:true,was:{date:o.date,unknown:false}}
-  state.items.push(['Pagamento · '+o.n,v,6,o.date,categoryDestination(6,'Dívidas')||allCats()[0],'Não informado',null,null,{id,from:id}])
+  state.items.push(['Pagamento · '+o.n,v,6,o.date,debtCategory(),'Não informado',null,null,{id,from:id}])
   delete o.date;o.log.push(line)
  }
  // dívida quitada de uma vez: se a pessoa desfizer, os vencimentos que passaram ainda precisam entrar

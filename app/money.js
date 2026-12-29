@@ -1,4 +1,4 @@
-const incomeTypes=['Salário CLT','Pró-labore','Distribuição de lucros','Prestação de serviços','Comissões','Vendas','Aluguéis','Investimentos','Aposentadoria e benefícios','Renda extra','Outras receitas']
+const incomeTypes=['Salário CLT','Pró-labore','Distribuição de lucros','Prestação de serviços','Comissões','Vendas','Aluguéis','Investimentos','Aposentadoria e benefícios','Renda extra']
 const unique=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10),meta=x=>x[8]??={id:unique()},copy=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),msg=t=>'<p class="info">'+esc(t)+'</p>',actions=(...a)=>'<div class="quick">'+a.join('')+'</div>',small=(t,a)=>btn(t,a,'link'),wide=(t,a)=>btn(t,a,'wide dark'),gold=(t,a)=>btn(t,a,'wide gold'),incCat=n=>/sal[aá]rio/i.test(n)?incomeTypes[0]:/pr[oó].?labore/i.test(n)?incomeTypes[1]:incomeTypes[9]
 
 function persist(){if(!temporary)remote.save(state)}
@@ -24,6 +24,7 @@ function init7(){
  delete state.mode;state.sources??=[];state.bin=(state.bin||[]).filter(t=>nowMs()-t.at<2592000000)
  state.bills??=[];state.ignored??=[];state.cards??=[...new Set([...(state.cardNames||[]),...state.items.filter(x=>x[5]===cc).map(x=>x[7]),...state.plans.map(x=>x.card).filter(Boolean)])].map(n=>({n,close:18,due:25,sample:true,id:unique()}))
  oneCardRule()
+ dropOther()
  state.journey??={course:personal?0:1,done:tasks.slice(0,state.day).map((_,i)=>7+i),awards:[],notes:{}}
 }
 // As cinco seções em destaque; o que faz parte de Finanças fica recuado abaixo dela.
@@ -85,6 +86,28 @@ function toolsBar(k){
  if(k===5)return actions(btn('Registrar receita','entry(5)','dark',6),labels)
  return actions(btn('Registrar despesa','entry(6)','dark',6),labels)
 }
+// "Outros" deixou de ser categoria pronta. Na conta de antes ela sai se nada a usa; em uso fica, para nenhum registro ficar sem categoria.
+function dropOther(){
+ if(state.noOther)return
+ const text=JSON.stringify([state.items,state.forecast,state.plans,owedList(),state.bin||[],state.rules||{}])
+ for(const [k,n] of [[5,'Outras receitas'],[6,'Outros'],[7,'Outra']]){
+   const list=state.labels[k],rest=list.filter(s=>s!==n)
+   if(rest.length&&!list.some(s=>s.startsWith(n+sep))&&!text.includes(JSON.stringify(n)))state.labels[k]=rest
+ }
+ state.noOther=true
+}
+// Ordem alfabética em toda lista de categorias; "Saldo mês anterior" é sempre a primeira de Receitas e de Despesas.
+function sortLabels(){
+ const first=s=>isOpeningBalance(rootOf(s))?0:1,az=(a,b)=>a.localeCompare(b,'pt-BR')
+ for(const k of [5,6,7])state.labels[k].sort((a,b)=>first(a)-first(b)||az(rootOf(a),rootOf(b))||az(a,b))
+ state.reserves.groups.sort((a,b)=>az(a.name,b.name))
+}
+// Pagamento de dívida entra em Dívidas; se a pessoa excluiu essa categoria, ela volta à lista.
+function debtCategory(){
+ const c=categoryDestination(6,'Dívidas')
+ if(!c)addCategory('Dívidas')
+ return c||'Dívidas'
+}
 function categoryDestination(k,name){
  const list=state.labels[k]
  if(list.includes(name))return name
@@ -132,9 +155,9 @@ function labelDelete(i){
  const planned=d=>k===6&&removed.includes(d.cat)||k===7&&d.kind===old
  const hasEntries=state.items.some(used)||state.forecast.some(f=>f.k===k&&removed.includes(f.cat))||state.plans.some(planned)||owedList().some(planned)||
    state.bin.some(b=>b.changes.some(ch=>[ch.a,ch.b].some(x=>x&&(ch.k==='items'?used(x):(ch.k==='plans'||ch.k==='owed')&&planned(x)))))
- const fallback=[rootOf(old),k===5?'Outras receitas':k===7?'Outra':'Outros',...others].find(s=>others.includes(s))
+ const fallback=others.includes(rootOf(old))?rootOf(old):''
  const children=removed.length>1?'<p>Também serão excluídas as subcategorias de '+esc(old)+'.</p>':''
- const transfer=hasEntries?'<p>'+(k===7?'As dívidas serão mantidas. Escolha a categoria que vai recebê-las.':'Os lançamentos serão mantidos. Escolha a categoria que vai recebê-los.')+'</p>'+sel('Transferir para','labelTarget',opts(others.filter(s=>!s.includes(sep)),rootOf(fallback))+createCat())+(k===6?sel('Subcategoria','labelTargetSub',''):''):''
+ const transfer=hasEntries?'<p>'+(k===7?'As dívidas serão mantidas. Escolha a categoria que vai recebê-las.':'Os lançamentos serão mantidos. Escolha a categoria que vai recebê-los.')+'</p>'+sel('Transferir para','labelTarget',(fallback?'':opt('','Escolha a categoria',''))+opts(others.filter(s=>!s.includes(sep)),rootOf(fallback))+createCat())+(k===6?sel('Subcategoria','labelTargetSub',''):''):''
  modal('Excluir '+type+'?', '<p><b>'+esc(old)+'</b></p>'+children+transfer+
    '<p id="labelError" role="alert"></p><form id="deleteLabelForm"><button class="wide deleteCategory" type="submit">'+(hasEntries?'Transferir e excluir':'Excluir '+type)+'</button><button class="wide link" type="button" onclick="this.closest(&quot;dialog&quot;).close()">Cancelar</button></form>')
  const made=hasEntries?nameField($('#labelTarget'),'Nova categoria'):null
@@ -142,16 +165,20 @@ function labelDelete(i){
  $('#deleteLabelForm').onsubmit=e=>{
    e.preventDefault()
    let target=fallback
+   if(hasEntries&&!str('labelTarget'))return $('#labelError').textContent='Escolha a categoria em Transferir para.'
    if(hasEntries&&k===6)target=pickCategory($('#labelTarget'),$('#labelTargetSub'),made.field,others)
    else if(hasEntries){target=str('labelTarget');if(target==='+'){target=cleanName(made.field.value);target=target&&(sameName(others,target)||target)}}
-   if(!target||sameName(removed,target)||sameName(removed,rootOf(target)))return $('#labelError').textContent='Escolha outro nome para a categoria ou subcategoria, sem usar › ou +.'
+   if(hasEntries&&(!target||sameName(removed,target)||sameName(removed,rootOf(target))))return $('#labelError').textContent='Escolha outro nome para a categoria ou subcategoria, sem usar › ou +.'
    if(state.labels[k]!==list)return
-   if(k===6)addCategory(target,others);else if(!others.includes(target))others.push(target)
+   if(!target)for(const key in state.rules)if(k===6&&removed.includes(state.rules[key]))delete state.rules[key]
+   if(!target);else if(k===6)addCategory(target,others);else if(!others.includes(target))others.push(target)
    // a categoria que recebe não herda o jeito da excluída (cartão, cheque especial, fiador)
    const moves=(state.categoryMoves??={})[k]??={}
    if(k===7)for(const key in moves)if(moves[key]===old)delete moves[key]
-   for(const s of removed)moveLabel(k,s,target)
+   if(target)for(const s of removed)moveLabel(k,s,target)
    if(k===7)delete moves['@'+old]
+   if(k===6&&removed.includes(category))category=''
+   if(k===5&&incomeFilter===old)incomeFilter=''
    state.labels[k]=others
    go(13)
    const box=$('#labelStatus')
@@ -299,7 +326,7 @@ function entry(k,i=-1,x={},message=''){
  const held=meta(old||[]).buy&&group.some(x=>meta(x).bill||meta(x).parts)
  if(old&&meta(old).buy)v=round(sum(group))
  // despesa nova abre sem categoria: quem registra escolhe, e nada cai em Outros sem querer
- const ask=k===6&&!old&&!n&&!x.cat
+ const ask=k===6&&!old&&(!n&&!x.cat||!categoryDestination(k,c))
  c=ask?'':categoryDestination(k,c)||state.labels[k].at(-1);let lock=old&&(old[6]||group.some(x=>meta(x).bill))
  const tied=old&&meta(old).from&&owedList().some(o=>o.log.some(l=>l.id===old[8].from))
  const many=k===6&&!tied&&(!old||meta(old).buy||!old[6]&&!meta(old).bill&&!meta(old).part&&!parts)
