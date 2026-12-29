@@ -332,9 +332,11 @@ function entry(k,i=-1,x={},message=''){
  const many=k===6&&!tied&&(!old||meta(old).buy||!old[6]&&!meta(old).bill&&!meta(old).part&&!parts)
  const names=[...new Set([...cardList(),...(old?.[7]?[old[7]]:[])])]
  // em Meus cartões toda despesa nova é no cartão: não pergunta a forma de pagamento
+ // a descrição é o nome do lançamento; sem ela, o nome é a própria categoria. A que o aplicativo escreveu não se edita
+ const named=k===6&&!(old&&(lock||held||parts||meta(old).from))
  const cardOnly=k===6&&i<0&&page===12&&p===cc
  const categoryFields=sel('Categoria','cat',(ask?opt('','Escolha a categoria',c):'')+opts(k===6?roots().filter(c=>!cardOnly||!isOpeningBalance(c)):state.labels[k],k===6?rootOf(c):c)+createCat(c==='+'),'showCustom()')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div>'+(k===6?sel('Subcategoria','sub',''):'')
- modal(i<0?(k===5?'Registrar receita':'Registrar despesa'):'Editar lançamento',(message?msg(message):'')+'<form>'+categoryFields+'<small id="openingHint" hidden></small>'+input(k===5?'Valor pessoal recebido (R$)':'Valor (R$)','v',v,.01)+'<label>Data<input required type="date" id="date" max="'+today+'" value="'+esc(date)+'"></label>'+(held?msg('Uma parcela desta compra já foi paga ou dividida. Só a categoria pode mudar.'):'')+(tied?msg('Este valor vem de Minhas dívidas. Para corrigir, desfaça a última anotação lá.'):'')+(parts?msg('Altere a distribuição em Dividir. O total fica preservado.'):'')+(k===6?'<div'+(cardOnly?' hidden':'')+'>'+sel('Forma de pagamento','payType',opts(methods,p),'toggleCard()')+'</div><div id="billName">'+(names.length?sel('Cartão','cardName',opts(names,old?.[7]||selectedCard)+opt('+','Cadastrar outro cartão…',''),'toggleCard()'):'')+
+ modal(i<0?(k===5?'Registrar receita':'Registrar despesa'):'Editar lançamento',(message?msg(message):'')+(k===6&&i<0?readerBox():'')+'<form>'+(k===6&&i<0?'<p id="codeNote" role="status"></p>':'')+categoryFields+(named?'<label>Descrição (opcional)<input id="desc" maxlength="60" autocomplete="off" placeholder="Ex.: Padaria" value="'+esc(old?old[0]===old[4]?'':old[0]:n)+'"></label>':'')+'<small id="openingHint" hidden></small>'+input(k===5?'Valor pessoal recebido (R$)':'Valor (R$)','v',v,.01)+'<label>Data<input required type="date" id="date" max="'+today+'" value="'+esc(date)+'"></label>'+(held?msg('Uma parcela desta compra já foi paga ou dividida. Só a categoria pode mudar.'):'')+(tied?msg('Este valor vem de Minhas dívidas. Para corrigir, desfaça a última anotação lá.'):'')+(parts?msg('Altere a distribuição em Dividir. O total fica preservado.'):'')+(k===6?'<div'+(cardOnly?' hidden':'')+'>'+sel('Forma de pagamento','payType',opts(methods,p),'toggleCard()')+'</div><div id="billName">'+(names.length?sel('Cartão','cardName',opts(names,old?.[7]||selectedCard)+opt('+','Cadastrar outro cartão…',''),'toggleCard()'):'')+
  '<div id="newCard"><p>Copie da fatura ou do aplicativo do banco. Você só faz isso uma vez.</p><label>Apelido do cartão<input id="cnick" maxlength="36" pattern=".*\\S.*" placeholder="Ex.: Cartão azul"></label>'+[['cclose','Dia em que a fatura fecha'],['cdue','Dia em que a fatura vence']].map(([id,t])=>'<label>'+t+'<input id="'+id+'" type="number" inputmode="numeric" min="1" max="31"></label>').join('')+'</div>'+
  (many?'<label>Em quantas vezes?<input id="times" type="number" inputmode="numeric" min="1" max="120" required value="'+(meta(old||[]).count||1)+'"></label>':'')+'<p id="timesHint" class="muted"></p><small>Registre a compra apenas uma vez.</small></div>':'')+'<p id="notice"></p>'+gold('Confirmar e salvar','')+'</form>')
  $('#cat').required=true
@@ -346,6 +348,7 @@ function entry(k,i=-1,x={},message=''){
    if(k===6){
      $('#payType').closest('label').hidden=opening
      $('#sub').closest('label').hidden=opening
+     if(named)$('#desc').closest('label').hidden=opening
      toggleCard()
      if(opening)$('#billName').hidden=true
    }
@@ -371,7 +374,8 @@ function entry(k,i=-1,x={},message=''){
  if(str('cat')==='+'&&(!str('custom')||str('custom').includes('›')||str('custom')==='+')){$('#notice').textContent='Confira o nome da categoria.';return}
  let t=k===6?pickCategory($('#cat'),$('#sub'),$('#custom')):str('cat')==='+'?str('custom'):str('cat')
  if(!t){$('#notice').textContent='Confira o nome da categoria ou subcategoria.';return}
- let item=[k===6&&old&&old[0]!==old[4]?old[0]:t,val('v'),k,str('date'),t,k===6&&!isOpeningBalance(t)?str('payType'):null,old?.[6]||null,null,old?meta(old):{id:unique()}]
+ const desc=named&&!isOpeningBalance(t)?str('desc').replace(/\s+/g,' '):''
+ let item=[named?desc||t:k===6&&old&&old[0]!==old[4]?old[0]:t,val('v'),k,str('date'),t,k===6&&!isOpeningBalance(t)?str('payType'):null,old?.[6]||null,null,old?meta(old):{id:unique()}]
  const card=item[5]===cc&&fresh(),n=item[5]===cc&&$('#times')?val('times'):1,total=Math.round(item[1]*100)
  if(card&&(card.n==='+'||state.cards.some(c=>merchant(c.n)===merchant(card.n)))){$('#notice').textContent='Escolha outro apelido para o cartão.';return}
  if(total<n){$('#notice').textContent='O valor é pequeno demais para esse número de parcelas.';return}
@@ -381,7 +385,7 @@ function entry(k,i=-1,x={},message=''){
  let key=JSON.stringify(item.slice(0,8))
  if(key!==allow&&state.items.some(a=>!group.includes(a)&&near(a,item))){allow=key;$('#notice').textContent='Já existe um lançamento parecido. Salve novamente só se forem compras ou recebimentos diferentes.';return}
  if(k===6)addCategory(t);else if(!state.labels[k].includes(t))state.labels[k].push(t)
- if(item[5]===cc&&!parts&&item[0]!==t)remember(item[0],t)
+ if(k===6&&!parts&&item[0]!==t)remember(item[0],t)
  if(k===5&&old&&old[0]!==old[4])meta(item).originalDescription??=old[0]
  if(card){const loose=looseItems();state.cards.push({id:unique(),...card,archived:false,sample:false});for(const x of loose)x[7]=card.n}
  if(held)for(const x of group){if(x[0]===x[4])x[0]=t;x[4]=t}

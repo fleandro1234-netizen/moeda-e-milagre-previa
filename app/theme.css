@@ -156,3 +156,5 @@ dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{displ
 /* Adicionar e Cancelar, ao dividir, iguais aos botões de cada despesa */
 #partEditor .quick{gap:5px}#partEditor .quick .link{flex:initial;background:#ede5d6;padding:7px 10px}
 .course:disabled{opacity:.62;cursor:default}
+/* leitor de QR code e código de barras */
+.scan{background:#ede5d6;color:var(--ink);margin:0 0 10px}#reader video{display:block;width:100%;max-height:52vh;object-fit:cover;border-radius:12px;background:#0b1727}#reader video[hidden]{display:none}#reader .photo{display:block;position:relative;text-align:center;font-weight:600;background:#ede5d6;border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}#reader .photo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#reader .photo:focus-within{outline:3px solid #b8862f}#codeNote:empty{display:none}

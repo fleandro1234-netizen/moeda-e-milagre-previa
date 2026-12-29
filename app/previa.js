@@ -20,7 +20,7 @@ const remote=(()=>{
      }
      try{initial=JSON.parse(raw)}catch{initial=null}
      if(!initial||typeof initial!=='object'||Array.isArray(initial))initial=null
-     for(const file of ['app','fin','parcelas','cartoes','money','bill','path','updates','folha','saldos','juntar','start']){
+     for(const file of ['app','fin','parcelas','cartoes','money','bill','path','updates','folha','saldos','juntar','leitor','start']){
        await new Promise((ok,fail)=>{
          const script=document.createElement('script')
          script.src=file+'.js';script.onload=ok;script.onerror=fail
