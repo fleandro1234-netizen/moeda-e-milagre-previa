@@ -31,7 +31,7 @@ function init7(){
 function menu(){
  if(!state.name)return
  const line=(i,c,pic)=>'<button class="link '+c+'"'+(i===page?' aria-current="page"':'')+' onclick="go('+i+')">'+(pic==null?'':icon(pic))+'<span>'+names[i]+'</span></button>'
- modal('Menu','<div class="menuList">'+[0,1,2,3,4].map(i=>line(i,'menuMain',i)+(i===1?'<div class="menuSub">'+[5,6,7,8,13,15].map(n=>line(n,'')).join('')+'</div>':'')).join('')+'</div>')
+ modal('Menu','<div class="menuList">'+[0,1,2,3,4].map(i=>line(i,'menuMain',i)+(i===1?'<div class="menuSub">'+[5,6,7,8,10,13,15].map(n=>line(n,'')).join('')+'</div>':'')).join('')+'</div>')
 }
 function leave(){modal('Sair da sua conta?','<p>Para entrar de novo, use o seu <span class="whole">e-mail</span> e a sua senha.</p><div class="quick">'+btn('Cancelar','dialog.close()')+btn('Sair','remote.logout()','dark')+'</div>')}
 function profile(){return '<div class="grid">'+card(head(esc(state.name))+tag(personal?'Área pessoal':'Demonstração')+actions(btn('Editar nome','rename()'))+'<div class="stack">'+wide('Baixar meus dados','remote.download()')+(remote.account?wide('Minha conta','remote.account()'):'')+btn('Sair','leave()','wide')+'</div>')+card(head('Organização')+[13,15,2].map(i=>btn(names[i]+' →','go('+i+')','wide link')).join('') )+'</div>'}
