@@ -53,7 +53,7 @@ function editReserveGoal(){
 function deleteReserveGoal(){modal('Excluir meta?',msg('Suas reservas não serão alteradas. Só a meta sai da tela.')+wide('Excluir meta','state.reserves.goal=0;saveReserves()'))}
 function editReserve(index=0){
  const {groups,pending}=state.reserves,prior=index===-1
- const categoryField=prior?'':sel('Categoria','reserveCategory',opts(groups.map(g=>g.name),groups[index]?.name)+opt('+','Criar categoria…',groups[index]?'':'+'))+'<div id="otherReserve" hidden><label>Nova categoria<input id="reserveName" maxlength="36" pattern=".*\\S.*"></label></div>'
+ const categoryField=prior?'':sel('Categoria','reserveCategory',opts(groups.map(g=>g.name),groups[index]?.name)+createCat(!groups[index]))+'<div id="otherReserve" hidden><label>Nova categoria<input id="reserveName" maxlength="36" pattern=".*\\S.*"></label></div>'
  modal(prior?'Corrigir saldo a classificar':'Registrar reserva','<form>'+categoryField+
  input('Saldo atual (R$)','reserveNow',(prior?pending:groups[index]?.cents||0)/100)+
  '<small>Informe o saldo total '+(prior?'que ainda falta classificar':'desta categoria')+'. O novo valor substitui o anterior.</small><p id="reserveError" role="alert"></p>'+gold('Salvar saldo','')+'</form><div id="customReserve"></div>')
@@ -124,9 +124,49 @@ function allocateReserve(){
 const sep=' › ',rootOf=s=>s.split(sep)[0],roots=()=>allCats().filter(s=>!s.includes(sep)),childrenOf=p=>allCats().filter(s=>s.startsWith(p+sep))
 // categoria e subcategoria ficam em campos separados; o valor da subcategoria já é o nome completo da escolha
 const subOptions=(parent,v,list=allCats())=>opt(parent,'Sem subcategoria',v)+list.filter(s=>s.startsWith(parent+sep)).map(s=>opt(s,s.split(sep).at(-1),v)).join('')
+// A última opção de toda lista cria uma categoria ou subcategoria ali mesmo, e o campo do nome abre logo abaixo dela.
+const createCat=on=>opt('+','Criar uma categoria',on?'+':''),createSub=()=>opt('+','Criar uma subcategoria','')
+const cleanName=s=>{const n=s.replace(/\s+/g,' ').trim();return !n||n==='+'||n.includes('›')||isOpeningBalance(n)?null:n}
+const sameName=(list,n)=>list.find(s=>s.toLocaleLowerCase()===n.toLocaleLowerCase())
+function nameField(select,title){
+ const label=document.createElement('label'),field=document.createElement('input')
+ label.append(title,field);field.maxLength=36;field.pattern='.*\\S.*'
+ select.closest('label').after(label)
+ const show=()=>{const on=select.value==='+';label.hidden=!on;field.required=on;if(!on)field.value=''}
+ select.addEventListener('change',show);show()
+ return {field,show}
+}
 function pairCategory(cat,sub,v,list){
- sub.innerHTML=subOptions(cat.value,v,list)
- cat.addEventListener('change',()=>{sub.innerHTML=subOptions(cat.value,'',list)})
+ const made=nameField(sub,'Nova subcategoria')
+ const paint=v=>{sub.innerHTML=(cat.value==='+'?opt('','Sem subcategoria',''):subOptions(cat.value,v,list))+createSub();made.show()}
+ sub.newName=made.field
+ cat.addEventListener('change',()=>paint(''));paint(v)
+}
+// Nome completo da escolha, já com o que a pessoa criou; nome que não serve devolve null. Nome repetido vale como o que já existe.
+function pickCategory(cat,sub,custom,list=allCats()){
+ let root=cat.value
+ if(root==='+'){root=cleanName(custom.value);if(!root)return null;root=sameName(list.filter(s=>!s.includes(sep)),root)||root}
+ if(sub.value!=='+')return cat.value==='+'?root:sub.value
+ const name=cleanName(sub.newName.value)
+ return name&&(sameName(list,root+sep+name)||root+sep+name)
+}
+function addCategory(n,list=allCats()){for(const s of [rootOf(n),n])if(!list.includes(s))list.push(s)}
+// Janela que já lê a escolha da lista: o nome criado vira uma opção escolhida antes de salvar.
+function createKind(id){
+ const select=$('#'+id),{field}=nameField(select,'Nova categoria'),list=state.labels[7]
+ createBefore(select,()=>{if(select.value!=='+')return select.value;const n=cleanName(field.value);return n&&(sameName(list,n)||n)},n=>{if(n&&!list.includes(n))list.push(n)},field)
+}
+function createBefore(select,pick,add,field){
+ const f=$('dialog form'),save=f.onsubmit
+ field.oninput=()=>field.setCustomValidity('')
+ f.onsubmit=e=>{
+   e.preventDefault()
+   const n=pick()
+   if(n==null){const bad=select.newName&&!select.newName.closest('label').hidden&&cleanName(select.newName.value)==null?select.newName:field;bad.oninput=()=>bad.setCustomValidity('');bad.setCustomValidity('Escolha outro nome, sem usar › ou +.');bad.reportValidity();return}
+   add(n)
+   if(![...select.options].some(o=>o.value===n))select.add(new Option(n,n))
+   select.value=n;save(e)
+ }
 }
 function inCategory(value,filter){return !filter||value===filter||value?.startsWith(filter+sep)}
 function upgradeLabels(){
@@ -161,11 +201,18 @@ function manage(){
 function labelEdit(i,sub=false){
  const k=labelKind,list=labelNames(k),old=list[i],child=k===6&&(sub||old?.includes(sep))
  const type=child?'subcategoria':'categoria'
- const p=child?sel('Categoria principal','parent',opts(roots(),old?rootOf(old):roots().includes('Mercado')?'Mercado':roots()[0])):''
+ const p=child?sel('Categoria principal','parent',opts(roots(),old?rootOf(old):roots().includes('Mercado')?'Mercado':roots()[0])+createCat()):''
  modal((i<0?'Nova ':'Editar ')+type,'<form>'+p+field('Nome da '+type,'lab',old?.split(sep).at(-1)||'')+'<p id="labelError" role="alert"></p>'+btn('Salvar','','dark wide')+'</form>')
+ const made=child?nameField($('#parent'),'Nova categoria'):null
  $('dialog form').onsubmit=e=>{
    e.preventDefault()
-   const raw=str('lab'),n=(child?str('parent')+sep:'')+raw
+   let parent=child?str('parent'):''
+   if(parent==='+'){
+     parent=cleanName(made.field.value)
+     if(!parent)return $('#labelError').textContent='Escolha outro nome para a categoria, sem usar › ou +.'
+     parent=sameName(roots(),parent)||parent
+   }
+   const raw=str('lab'),n=(child?parent+sep:'')+raw
    if(k===9){
      if(reserveTaken(raw,i))return $('#labelError').textContent='Escolha outro nome para a categoria.'
      if(i<0)state.reserves.groups.push({name:raw,cents:0,custom:true})
@@ -173,6 +220,7 @@ function labelEdit(i,sub=false){
      return go(13)
    }
    if(!raw||raw.includes('›')||raw==='+'||list.some((s,j)=>j!==i&&s.toLocaleLowerCase()===n.toLocaleLowerCase())){$('#labelError').textContent='Escolha outro nome, sem duplicar categorias nem usar › ou +.';return}
+   if(child&&!list.includes(parent))list.push(parent)
    if(i<0)list.push(n)
    else if(old!==n)list.forEach((s,j)=>{if(s===old||s.startsWith(old+sep)){list[j]=n+s.slice(old.length);renameLabel(k,s,list[j])}})
    go(13)

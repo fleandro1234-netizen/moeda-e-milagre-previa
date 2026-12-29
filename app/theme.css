@@ -141,3 +141,16 @@ dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{displ
 .sync button::after,.intro button::after,.quick button::after,.receipt button::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);transform:translateY(-50%)}
 .receipt .quick{row-gap:12px}
 .stack{display:grid;gap:8px}.card .stack .wide{margin:0}
+/* menu: cinco seções em negrito, alinhadas à esquerda; o que é de Finanças recuado; onde a pessoa está, em destaque */
+.menuList{display:grid;gap:4px}
+.menuList button{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-height:44px;margin:0;padding:10px 12px;text-align:left;background:none;color:var(--ink);font-size:15px;font-weight:400}
+.menuList .menuMain{min-height:50px;font-size:17px;font-weight:700}
+.menuList svg{width:24px;height:24px;flex:none;color:#976318}
+.menuSub{display:grid;margin:0 0 6px 23px;padding-left:15px;border-left:2px solid #c89a48}
+.menuList button:hover,.menuList [aria-current]{background:#ede5d6;color:var(--ink)}
+.menuList [aria-current]{font-weight:700}
+.padlock{width:18px;height:18px;flex:none;vertical-align:-3px;margin-right:6px}
+.whole{white-space:nowrap}
+/* Adicionar e Cancelar, ao dividir, iguais aos botões de cada despesa */
+#partEditor .quick{gap:5px}#partEditor .quick .link{flex:initial;background:#ede5d6;padding:7px 10px}
+.course:disabled{opacity:.62;cursor:default}

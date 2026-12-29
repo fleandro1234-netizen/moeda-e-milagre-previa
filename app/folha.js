@@ -4,7 +4,7 @@ const payMethod = 'Desconto em folha'
 const payNorm = s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()
 function payReview(data={date:today,gross:'',net:'',category:incomeTypes[0],rows:[]}){
  const choices=state.labels[6].filter(s=>!isOpeningBalance(s))
- const more=opt('+','Criar categoria…',''),fresh='<label hidden>Nova categoria<input maxlength="36" pattern=".*\\S.*"></label>'
+ const more=createCat(),fresh='<label hidden>Nova categoria<input maxlength="36" pattern=".*\\S.*"></label>'
  const incomeCat=categoryDestination(5,data.category)||state.labels[5][0]
  modal('Registrar salário com descontos','<form id="payForm">'+sel('Categoria da receita','payCat',opts(state.labels[5],incomeCat)+more)+'<div id="payNew">'+fresh+'</div>'+
  '<label>Data do pagamento<input required type="date" max="'+today+'" id="payDate" value="'+esc(data.date)+'"></label><div class="payPair">'+
@@ -12,18 +12,18 @@ function payReview(data={date:today,gross:'',net:'',category:incomeTypes[0],rows
  '<p>Adicione cada desconto separadamente. A soma deve corresponder à diferença entre o bruto e o líquido.</p><div id="deductions"></div>'+
  '<button type="button" class="wide" id="morePay">+ Adicionar desconto</button><div id="payBalance" aria-live="polite"></div><div id="reconcilePay"></div><p id="payError" role="alert"></p>'+gold('Confirmar e salvar','')+'</form>')
  const form=$('#payForm'),box=$('#deductions'),review=$('#reconcilePay'),error=$('#payError')
- // na opção «Criar categoria…», abre o campo do nome ao lado da lista
- const creates=(select,label,sub)=>{
-   const show=()=>{const on=select.value==='+';label.hidden=!on;label.querySelector('input').required=on;if(sub)sub.closest('label').hidden=on}
+ // na opção «Criar uma categoria», abre o campo do nome ao lado da lista
+ const creates=(select,label)=>{
+   const show=()=>{const on=select.value==='+';label.hidden=!on;label.querySelector('input').required=on}
    select.addEventListener('change',show);show()
  }
  // nome escrito igual ao de uma categoria que já existe vale como ela; sinal reservado não vale
- const named=(text,list)=>{const s=text.replace(/\s+/g,' ').trim();return !s||s==='+'||s.includes('›')||isOpeningBalance(s)?null:list.find(n=>n.toLocaleLowerCase()===s.toLocaleLowerCase())||s}
+ const named=(text,list)=>{const s=cleanName(text);return s&&(sameName(list,s)||s)}
  const readRows=()=>{
    const known=[...choices]
    return [...box.children].map(line=>{
-     const [cat,sub]=line.querySelectorAll('select'),category=cat.value==='+'?named(line.querySelector('input').value,known):sub.value
-     if(category&&!known.includes(category))known.push(category)
+     const [cat,sub]=line.querySelectorAll('select'),category=pickCategory(cat,sub,line.querySelector('input'),known)
+     if(category)addCategory(category,known)
      return {name:category,category,value:+line.querySelector('input[type=number]').value}
    })
  }
@@ -33,8 +33,7 @@ function payReview(data={date:today,gross:'',net:'',category:incomeTypes[0],rows
    line.innerHTML='<label>Categoria do desconto<select required>'+opt('','Escolha uma opção',r.category)+opts(choices.filter(s=>!s.includes(sep)),rootOf(categoryDestination(6,r.category)||r.category))+more+'</select></label>'+fresh+'<label>Subcategoria<select></select></label><label>Valor (R$)<input required type="number" inputmode="decimal" min="0.01" max="9999999" step="0.01" value="'+esc(r.value)+'"></label><div class="payChoice"><span></span><button type="button" class="link" aria-label="Remover desconto">Remover</button></div>'
    line.querySelector('button').onclick=()=>{line.remove();update()}
    pairCategory(...line.querySelectorAll('select'),categoryDestination(6,r.category)||r.category,choices)
-   const [cat,sub]=line.querySelectorAll('select')
-   creates(cat,line.querySelector('input').closest('label'),sub)
+   creates(line.querySelector('select'),line.querySelector('input').closest('label'))
    box.append(line)
  }
  creates($('#payCat'),$('#payNew label'))
@@ -54,7 +53,7 @@ function payReview(data={date:today,gross:'',net:'',category:incomeTypes[0],rows
    e.preventDefault()
    const date=str('payDate'),gross=val('grossPay'),net=val('netPay'),rows=readRows(),cat=str('payCat')==='+'?named($('#payNew input').value,state.labels[5]):str('payCat')
    const warn=s=>{error.textContent=s;error.scrollIntoView?.({block:'nearest'})}
-   if(!cat||rows.some(r=>!r.category))return warn('Escolha outro nome para a categoria, sem usar › ou +.')
+   if(!cat||rows.some(r=>!r.category))return warn('Escolha outro nome para a categoria ou subcategoria, sem usar › ou +.')
    if(difference())return warn('O bruto menos os descontos precisa ser igual ao líquido.')
    const batch=JSON.stringify([date,centsPay(gross),centsPay(net)])
    if(state.items.some(x=>x[2]===5&&meta(x).payBatch===batch))return warn('Este holerite já foi registrado. Confira o histórico de receitas.')
@@ -100,7 +99,7 @@ function payReview(data={date:today,gross:'',net:'',category:incomeTypes[0],rows
        state.plans.push({id,n,date,p:r.value,count:r.remaining+1,cat:r.category})
        state.has=1;key=id+'-0'
      }
-     if(!state.labels[6].includes(r.category))state.labels[6].push(r.category)
+     addCategory(r.category)
      if(index!=null){
        const x=state.items[index]
        if(meta(x).auto){x[3]=date;delete x[8].auto}

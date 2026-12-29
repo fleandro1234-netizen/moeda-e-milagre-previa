@@ -36,7 +36,7 @@ let previousView=null
 // Uma frase no alto das duas telas que mais se confundem, e o aviso de para onde foi a compra no cartão.
 const pageHint={6:'O dinheiro que sai do seu bolso, mês a mês.',7:'Tudo o que você ainda precisa pagar.'}
 let savedNote='',nextNote='',joinNote=[]
-function go(n,back){savedNote=nextNote;nextNote='';if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');if(n!==page)openLists={};dialog.close();document.body.classList.toggle("learning",n===2);page=n;postDue();save();render();scrollTo(0,0)}
+function go(n,back){savedNote=nextNote;nextNote='';if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');if(n!==page){openLists={};seen=null}dialog.close();document.body.classList.toggle("learning",n===2);page=n;postDue();save();render();scrollTo(0,0)}
 // O voltar do celular ou do navegador leva à tela anterior do aplicativo. Ao abrir ou recarregar, a primeira é o Início.
 history.replaceState({p:0},'')
 addEventListener('popstate',e=>{if(e.state)go(e.state.p,true)})

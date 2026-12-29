@@ -67,8 +67,8 @@ function openCardItems(m){
   .map(x=>({card:of(x)?.card||x[7],date:x[8]?.forecast?x[3]:cashDate(x),x})).filter(o=>o.date>today&&o.date.startsWith(m))
 }
 function openDebtItems(m){
- return unpaid().filter(t=>!t.d.card&&t.date.startsWith(m)).map(t=>({n:t.d.n,date:t.date,v:t.d.p,part:t.d.count>1?(t.j+1)+'/'+t.d.count:''}))
-  .concat(owedList().filter(o=>owedCounts(o)&&owedNow(o)&&o.date?.startsWith(m)).map(o=>({n:o.n,date:o.date,v:owedNow(o),part:''})))
+ return unpaid().filter(t=>!t.d.card&&t.date.startsWith(m)).map(t=>({n:t.d.n,kind:t.d.kind||rootOf(t.d.cat),date:t.date,v:t.d.p,part:t.d.count>1?(t.j+1)+'/'+t.d.count:''}))
+  .concat(owedList().filter(o=>owedCounts(o)&&owedNow(o)&&o.date?.startsWith(m)).map(o=>({n:o.n,kind:o.kind,date:o.date,v:owedNow(o),part:''})))
   .sort((a,b)=>a.date.localeCompare(b.date))
 }
 const openCard=m=>round(openCardItems(m).reduce((s,o)=>s+o.x[1],0)),openDebt=m=>round(openDebtItems(m).reduce((s,o)=>s+o.v,0))
@@ -131,18 +131,16 @@ function forecastSave(k){sumForecast();go(8);if(state.forecast.some(f=>f.k===k))
 function forecastForm(k,i=-1){
  const old=state.forecast[i],list=forecastCats(k),c=old?.cat||''
  modal(old?'Editar '+forecastName[k].toLowerCase():k===5?'Incluir renda prevista':'Incluir gasto previsto','<form>'+
-  '<label>Categoria<select required id="cat" onchange="showCustom()">'+opt('','Escolha uma opção',c)+opts(k===6?list.filter(s=>!s.includes(sep)):list,k===6?rootOf(c):c)+opt('+','Criar categoria…','')+'</select></label>'+
-  (k===6?sel('Subcategoria','sub',''):'')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div>'+
+  '<label>Categoria<select required id="cat" onchange="showCustom()">'+opt('','Escolha uma opção',c)+opts(k===6?list.filter(s=>!s.includes(sep)):list,k===6?rootOf(c):c)+createCat()+'</select></label>'+
+  '<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div>'+(k===6?sel('Subcategoria','sub',''):'')+
   input('Valor por mês (R$)','v',old?old.v:'',.01)+'<small>'+(k===5?'O mesmo valor vale para todos os meses.':'O mesmo valor vale para todos os meses. Deixe de fora o que está no cartão de crédito e nas dívidas.')+'</small><p id="notice"></p>'+gold('Confirmar e salvar','')+'</form>')
- if(k===6){pairCategory($('#cat'),$('#sub'),c,list);$('#cat').addEventListener('change',()=>{$('#sub').closest('label').hidden=str('cat')==='+'})}
+ if(k===6)pairCategory($('#cat'),$('#sub'),c,list)
  $('dialog form').onsubmit=e=>{
   e.preventDefault()
-  let t=str('cat')==='+'?str('custom').replace(/\s+/g,' ').trim():str(k===6?'sub':'cat')
-  if(str('cat')==='+'){
-   if(!t||t==='+'||t.includes('›')||isOpeningBalance(t)){$('#notice').textContent='Escolha outro nome para a categoria, sem usar › ou +.';return}
-   t=state.labels[k].find(n=>n.toLocaleLowerCase()===t.toLocaleLowerCase())||t
-   if(!state.labels[k].includes(t))state.labels[k].push(t)
-  }
+  let t=k===6?pickCategory($('#cat'),$('#sub'),$('#custom')):str('cat')
+  if(t==='+'){t=cleanName(str('custom'));t=t&&(sameName(state.labels[k],t)||t)}
+  if(!t){$('#notice').textContent='Escolha outro nome para a categoria ou subcategoria, sem usar › ou +.';return}
+  addCategory(t,state.labels[k])
   const f={k,cat:t,v:val('v')}
   if(old)state.forecast[i]=f;else state.forecast.push(f)
   forecastSave(k)
@@ -193,5 +191,5 @@ function planPage(){
    row('Cartão de crédito',money(openCard(m)))+row('Dívidas',money(openDebt(m)))+row('Resultado previsto',money(forecastResult(m)))+'<small>Cartão de crédito e dívidas mostram só o que ainda não foi pago.</small>')+
   shut('pm','Total de parcelas por mês',Array.from({length:12},(_,i)=>{const d=monthShift(m,i);return row(monthName(d),money(round(openCard(d)+openDebt(d))))}).join(''))+
   shut('pc','Parcelas do cartão de crédito do mês',groups||'<p>Nada em aberto no cartão neste mês.</p>')+
-  shut('pd','Parcelas de dívidas do mês',debts.map(o=>row(esc(o.n)+(o.part?' · '+o.part:'')+'<small> · vence em '+isoDay(o.date)+'</small>',money(o.v))).join('')||'<p>Nenhuma dívida em aberto neste mês.</p>')+
+  shut('pd','Parcelas de dívidas do mês',debts.map(o=>row(esc(o.kind||'Sem categoria')+(o.part?' · '+o.part:'')+'<small> · vence em '+isoDay(o.date)+'</small>',money(o.v))).join('')||'<p>Nenhuma dívida em aberto neste mês.</p>')+
   '</div><div>'+card(head('Saldo da conta nos próximos 12 meses')+'<div id="forecastView">'+forecastChart()+'</div>')+'</div></div>'}

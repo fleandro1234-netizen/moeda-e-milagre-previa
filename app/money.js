@@ -1,4 +1,4 @@
-const incomeTypes=['Salário CLT','Pró-labore','Distribuição de lucros','Prestação de serviços','Comissões','Vendas','Aluguéis','Investimentos','Aposentadoria e benefícios','Renda extra','Outras receitas'],sources=['CLT','PJ ou MEI','Autônomo','Aposentado','Investidor','Outras fontes']
+const incomeTypes=['Salário CLT','Pró-labore','Distribuição de lucros','Prestação de serviços','Comissões','Vendas','Aluguéis','Investimentos','Aposentadoria e benefícios','Renda extra','Outras receitas']
 const unique=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10),meta=x=>x[8]??={id:unique()},copy=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),msg=t=>'<p class="info">'+esc(t)+'</p>',actions=(...a)=>'<div class="quick">'+a.join('')+'</div>',small=(t,a)=>btn(t,a,'link'),wide=(t,a)=>btn(t,a,'wide dark'),gold=(t,a)=>btn(t,a,'wide gold'),incCat=n=>/sal[aá]rio/i.test(n)?incomeTypes[0]:/pr[oó].?labore/i.test(n)?incomeTypes[1]:incomeTypes[9]
 
 function persist(){if(!temporary)remote.save(state)}
@@ -26,9 +26,14 @@ function init7(){
  oneCardRule()
  state.journey??={course:personal?0:1,done:tasks.slice(0,state.day).map((_,i)=>7+i),awards:[],notes:{}}
 }
-function menu(){if(!state.name)return;modal('Moeda e Milagre',[0,1,5,6,7,8,13,15,2,3,4].map(i=>btn(names[i],'go('+i+')','wide link')).join(''))}
-function profile(){return '<div class="grid">'+card(head(esc(state.name))+tag(personal?'Área pessoal':'Demonstração')+actions(btn('Editar nome','rename()'))+'<p>'+esc(state.sources.join(' · ')||'Escolha suas fontes de renda')+'</p>'+'<div class="stack">'+wide('Como você recebe?','preferences()')+wide('Baixar meus dados','remote.download()')+(remote.account?wide('Minha conta','remote.account()'):'')+'</div>')+card(head('Organização')+[13,15,2].map(i=>btn(names[i]+' →','go('+i+')','wide link')).join('') )+'</div>'}
-function preferences(){form('Como você recebe?','<p>Selecione uma ou mais fontes de renda.</p>'+sources.map((s,i)=>'<label class="check"><input type="checkbox" id="source'+i+'" '+(state.sources.includes(s)?'checked':'')+'>'+s+'</label>').join(''),()=>{state.sources=sources.filter((s,i)=>$('#source'+i).checked)})}
+// As cinco seções em destaque; o que faz parte de Finanças fica recuado abaixo dela.
+function menu(){
+ if(!state.name)return
+ const line=(i,c,pic)=>'<button class="link '+c+'"'+(i===page?' aria-current="page"':'')+' onclick="go('+i+')">'+(pic==null?'':icon(pic))+'<span>'+names[i]+'</span></button>'
+ modal('Menu','<div class="menuList">'+[0,1,2,3,4].map(i=>line(i,'menuMain',i)+(i===1?'<div class="menuSub">'+[5,6,7,8,13,15].map(n=>line(n,'')).join('')+'</div>':'')).join('')+'</div>')
+}
+function leave(){modal('Sair da sua conta?','<p>Para entrar de novo, use o seu <span class="whole">e-mail</span> e a sua senha.</p><div class="quick">'+btn('Cancelar','dialog.close()')+btn('Sair','remote.logout()','dark')+'</div>')}
+function profile(){return '<div class="grid">'+card(head(esc(state.name))+tag(personal?'Área pessoal':'Demonstração')+actions(btn('Editar nome','rename()'))+'<div class="stack">'+wide('Baixar meus dados','remote.download()')+(remote.account?wide('Minha conta','remote.account()'):'')+btn('Sair','leave()','wide')+'</div>')+card(head('Organização')+[13,15,2].map(i=>btn(names[i]+' →','go('+i+')','wide link')).join('') )+'</div>'}
 const keyFor=(k,x)=>k==='items'?meta(x).id:x.id
 function binSave(title,fn){
  state.items.forEach(meta);owedList()
@@ -70,7 +75,8 @@ function dropDebt(title,d,o){binSave(title,()=>{
  state.items=state.items.filter(x=>!(d&&ofPlan(x))&&!(o&&ofDebt(x)))
  rebill()})}
 function editPlan(id){let d=state.plans.find(x=>x.id===id),paid=schedule().filter(t=>t.d===d&&t.paid!=null),gone=d.card?0:Array.from({length:d.count},(_,j)=>plusMonths(d.date,j)).filter(s=>s<(d.auto||'')).length,min=Math.max(1,gone,...paid.map(t=>t.j+1))
- form('Editar dívida',kindPick('pkind',d.kind)+field('Nome da dívida','pn',d.n)+input('Valor das parcelas em aberto','pv',d.p,.01)+'<label>Quantidade total cadastrada<input id="pc" required type="number" min="'+min+'" max="1200" value="'+d.count+'"></label><label>Primeiro vencimento do cadastro<input required id="pd" type="date" min="'+(gone||paid.length?'1900-01-01':today)+'" max="2200-12-31" value="'+d.date+'" '+(gone||paid.length?'disabled':'')+'></label><p>As parcelas que já entraram em Despesas não mudam.</p>',()=>{if(d.date!==str('pd'))delete d.anchor;if(str('pkind'))d.kind=str('pkind');Object.assign(d,{n:str('pn'),p:val('pv'),date:str('pd'),count:val('pc')})})}
+ form('Editar dívida',kindPick('pkind',d.kind)+field('Nome da dívida','pn',d.n)+input('Valor das parcelas em aberto','pv',d.p,.01)+'<label>Quantidade total cadastrada<input id="pc" required type="number" min="'+min+'" max="1200" value="'+d.count+'"></label><label>Primeiro vencimento do cadastro<input required id="pd" type="date" min="'+(gone||paid.length?'1900-01-01':today)+'" max="2200-12-31" value="'+d.date+'" '+(gone||paid.length?'disabled':'')+'></label><p>As parcelas que já entraram em Despesas não mudam.</p>',()=>{if(d.date!==str('pd'))delete d.anchor;if(str('pkind'))d.kind=str('pkind');Object.assign(d,{n:str('pn'),p:val('pv'),date:str('pd'),count:val('pc')})})
+ createKind('pkind')}
 function editGoal(){form('Meu sonho',field('Nome da meta','goalName',state.goalName||'Meu próximo sonho')+input('Meta em reais','g',state.goal,1)+input('Valor já guardado','s',state.saved),()=>{state.goalName=str('goalName');state.goal=val('g');state.saved=val('s')})}
 function deleteGoal(){modal('Excluir meta?',msg('Os lançamentos não serão alterados. A meta será apagada definitivamente.')+wide('Excluir meta','state.goal=state.saved=0;state.goalName=\'\';go(10)'))}
 let labelKind=6
@@ -128,14 +134,19 @@ function labelDelete(i){
    state.bin.some(b=>b.changes.some(ch=>[ch.a,ch.b].some(x=>x&&(ch.k==='items'?used(x):(ch.k==='plans'||ch.k==='owed')&&planned(x)))))
  const fallback=[rootOf(old),k===5?'Outras receitas':k===7?'Outra':'Outros',...others].find(s=>others.includes(s))
  const children=removed.length>1?'<p>Também serão excluídas as subcategorias de '+esc(old)+'.</p>':''
- const transfer=hasEntries?'<p>'+(k===7?'As dívidas serão mantidas. Escolha a categoria que vai recebê-las.':'Os lançamentos serão mantidos. Escolha a categoria que vai recebê-los.')+'</p>'+sel('Transferir para','labelTarget',opts(others.filter(s=>!s.includes(sep)),rootOf(fallback)))+(k===6?sel('Subcategoria','labelTargetSub',''):''):''
+ const transfer=hasEntries?'<p>'+(k===7?'As dívidas serão mantidas. Escolha a categoria que vai recebê-las.':'Os lançamentos serão mantidos. Escolha a categoria que vai recebê-los.')+'</p>'+sel('Transferir para','labelTarget',opts(others.filter(s=>!s.includes(sep)),rootOf(fallback))+createCat())+(k===6?sel('Subcategoria','labelTargetSub',''):''):''
  modal('Excluir '+type+'?', '<p><b>'+esc(old)+'</b></p>'+children+transfer+
-   '<form id="deleteLabelForm"><button class="wide deleteCategory" type="submit">'+(hasEntries?'Transferir e excluir':'Excluir '+type)+'</button><button class="wide link" type="button" onclick="this.closest(&quot;dialog&quot;).close()">Cancelar</button></form>')
+   '<p id="labelError" role="alert"></p><form id="deleteLabelForm"><button class="wide deleteCategory" type="submit">'+(hasEntries?'Transferir e excluir':'Excluir '+type)+'</button><button class="wide link" type="button" onclick="this.closest(&quot;dialog&quot;).close()">Cancelar</button></form>')
+ const made=hasEntries?nameField($('#labelTarget'),'Nova categoria'):null
  if($('#labelTargetSub'))pairCategory($('#labelTarget'),$('#labelTargetSub'),fallback,others)
  $('#deleteLabelForm').onsubmit=e=>{
    e.preventDefault()
-   const target=hasEntries?($('#labelTargetSub')||$('#labelTarget')).value:fallback
-   if(!others.includes(target)||state.labels[k]!==list)return
+   let target=fallback
+   if(hasEntries&&k===6)target=pickCategory($('#labelTarget'),$('#labelTargetSub'),made.field,others)
+   else if(hasEntries){target=str('labelTarget');if(target==='+'){target=cleanName(made.field.value);target=target&&(sameName(others,target)||target)}}
+   if(!target||sameName(removed,target)||sameName(removed,rootOf(target)))return $('#labelError').textContent='Escolha outro nome para a categoria ou subcategoria, sem usar › ou +.'
+   if(state.labels[k]!==list)return
+   if(k===6)addCategory(target,others);else if(!others.includes(target))others.push(target)
    // a categoria que recebe não herda o jeito da excluída (cartão, cheque especial, fiador)
    const moves=(state.categoryMoves??={})[k]??={}
    if(k===7)for(const key in moves)if(moves[key]===old)delete moves[key]
@@ -149,8 +160,10 @@ function labelDelete(i){
  }
 }
 function bulk(k){if(k!==6)return;let items=state.items.map((x,i)=>[x,i]).filter(([x])=>x[2]===k&&!meta(x).parts&&(shownOn(cashDate(x))&&inCategory(x[4],category)&&(!payment||x[5]===payment)))
- form('Reclassificar em grupo',sel('Nova categoria','bc',opts(roots().filter(c=>!isOpeningBalance(c)||!items.some(([x])=>x[5]===cc))))+sel('Subcategoria','bcSub','')+'<p>As compras divididas são editadas individualmente.</p><div class="invoiceList">'+items.map(([x,i])=>'<label class="check"><input id="change'+i+'" type="checkbox">'+esc(x[0])+' · '+money(x[1])+'</label>').join('')+'</div>',()=>{for(let [z,i] of items)if($('#change'+i).checked)for(const x of groupOf(z)){x[4]=str('bcSub');if(x[5]===cc)remember(x[0],x[4])}category=''})
- pairCategory($('#bc'),$('#bcSub'),'')}
+ form('Reclassificar em grupo',sel('Nova categoria','bc',opts(roots().filter(c=>!isOpeningBalance(c)||!items.some(([x])=>x[5]===cc)))+createCat())+sel('Subcategoria','bcSub','')+'<p>As compras divididas são editadas individualmente.</p><div class="invoiceList">'+items.map(([x,i])=>'<label class="check"><input id="change'+i+'" type="checkbox">'+esc(x[0])+' · '+money(x[1])+'</label>').join('')+'</div>',()=>{for(let [z,i] of items)if($('#change'+i).checked)for(const x of groupOf(z)){x[4]=str('bcSub');if(x[5]===cc)remember(x[0],x[4])}category=''})
+ const made=nameField($('#bc'),'Nome da categoria')
+ pairCategory($('#bc'),$('#bcSub'),'')
+ createBefore($('#bcSub'),()=>pickCategory($('#bc'),$('#bcSub'),made.field),n=>addCategory(n),made.field)}
 function expanded(){return state.items.flatMap(x=>meta(x).parts?.map(([n,v])=>{let y=x.slice();y[4]=n;y[1]=v;y.original=x;return y})||[x])}
 function showMonth(i){
  const bars=document.querySelectorAll('.bars button')
@@ -170,7 +183,7 @@ function split(i){
  modal('Dividir despesa',row(esc(parent),money(x[1]))+
  '<form id="splitForm"><div id="parts"></div><small id="emptyParts">Cadastre uma subcategoria para dividir esta despesa.</small>'+
  '<button type="button" class="link" id="newPart">+ Nova subcategoria</button>'+
- '<div id="partEditor" hidden><label>Nome da subcategoria<input id="partName" maxlength="36"></label><button type="button" id="createPart">Adicionar</button> <button type="button" id="cancelPart">Cancelar</button><p id="partError" role="alert"></p></div>'+
+ '<div id="partEditor" hidden><label>Nome da subcategoria<input id="partName" maxlength="36"></label><div class="quick"><button type="button" class="link" id="createPart">Adicionar</button><button type="button" class="link" id="cancelPart">Cancelar</button></div><p id="partError" role="alert"></p></div>'+
  '<p id="difference" aria-live="polite"></p>'+gold('Salvar divisão','')+'</form>'+
  (saved.length?small('Desfazer divisão','delete state.items['+i+'][8].parts;category=\'\';go(page)'):''))
  const f=$('#splitForm'),box=$('#parts'),editor=$('#partEditor'),name=$('#partName')
@@ -293,7 +306,7 @@ function entry(k,i=-1,x={},message=''){
  const names=[...new Set([...cardList(),...(old?.[7]?[old[7]]:[])])]
  // em Meus cartões toda despesa nova é no cartão: não pergunta a forma de pagamento
  const cardOnly=k===6&&i<0&&page===12&&p===cc
- const categoryFields=sel('Categoria','cat',(ask?opt('','Escolha a categoria',c):'')+opts(k===6?roots().filter(c=>!cardOnly||!isOpeningBalance(c)):state.labels[k],k===6?rootOf(c):c)+opt('+','Criar categoria…',c),'showCustom()')+(k===6?sel('Subcategoria','sub',''):'')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div>'
+ const categoryFields=sel('Categoria','cat',(ask?opt('','Escolha a categoria',c):'')+opts(k===6?roots().filter(c=>!cardOnly||!isOpeningBalance(c)):state.labels[k],k===6?rootOf(c):c)+createCat(c==='+'),'showCustom()')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div>'+(k===6?sel('Subcategoria','sub',''):'')
  modal(i<0?(k===5?'Registrar receita':'Registrar despesa'):'Editar lançamento',(message?msg(message):'')+'<form>'+categoryFields+'<small id="openingHint" hidden></small>'+input(k===5?'Valor pessoal recebido (R$)':'Valor (R$)','v',v,.01)+'<label>Data<input required type="date" id="date" max="'+today+'" value="'+esc(date)+'"></label>'+(held?msg('Uma parcela desta compra já foi paga ou dividida. Só a categoria pode mudar.'):'')+(tied?msg('Este valor vem de Minhas dívidas. Para corrigir, desfaça a última anotação lá.'):'')+(parts?msg('Altere a distribuição em Dividir. O total fica preservado.'):'')+(k===6?'<div'+(cardOnly?' hidden':'')+'>'+sel('Forma de pagamento','payType',opts(methods,p),'toggleCard()')+'</div><div id="billName">'+(names.length?sel('Cartão','cardName',opts(names,old?.[7]||selectedCard)+opt('+','Cadastrar outro cartão…',''),'toggleCard()'):'')+
  '<div id="newCard"><p>Copie da fatura ou do aplicativo do banco. Você só faz isso uma vez.</p><label>Apelido do cartão<input id="cnick" maxlength="36" pattern=".*\\S.*" placeholder="Ex.: Cartão azul"></label>'+[['cclose','Dia em que a fatura fecha'],['cdue','Dia em que a fatura vence']].map(([id,t])=>'<label>'+t+'<input id="'+id+'" type="number" inputmode="numeric" min="1" max="31"></label>').join('')+'</div>'+
  (many?'<label>Em quantas vezes?<input id="times" type="number" inputmode="numeric" min="1" max="120" required value="'+(meta(old||[]).count||1)+'"></label>':'')+'<p id="timesHint" class="muted"></p><small>Registre a compra apenas uma vez.</small></div>':'')+'<p id="notice"></p>'+gold('Confirmar e salvar','')+'</form>')
@@ -305,7 +318,7 @@ function entry(k,i=-1,x={},message=''){
    $('#openingHint').textContent=k===5?'Informe o saldo positivo e escolha uma data do mês que vai receber esse saldo.':'Digite o valor sem o sinal de menos. Ele será descontado no mês da data escolhida.'
    if(k===6){
      $('#payType').closest('label').hidden=opening
-     $('#sub').closest('label').hidden=opening||str('cat')==='+'
+     $('#sub').closest('label').hidden=opening
      toggleCard()
      if(opening)$('#billName').hidden=true
    }
@@ -329,7 +342,9 @@ function entry(k,i=-1,x={},message=''){
  let allow='',longAgo=old?.[3]
  $('dialog form').onsubmit=e=>{e.preventDefault()
  if(str('cat')==='+'&&(!str('custom')||str('custom').includes('›')||str('custom')==='+')){$('#notice').textContent='Confira o nome da categoria.';return}
- let t=str('cat')==='+'?str('custom'):str(k===6?'sub':'cat'),item=[k===6&&old&&old[0]!==old[4]?old[0]:t,val('v'),k,str('date'),t,k===6&&!isOpeningBalance(t)?str('payType'):null,old?.[6]||null,null,old?meta(old):{id:unique()}]
+ let t=k===6?pickCategory($('#cat'),$('#sub'),$('#custom')):str('cat')==='+'?str('custom'):str('cat')
+ if(!t){$('#notice').textContent='Confira o nome da categoria ou subcategoria.';return}
+ let item=[k===6&&old&&old[0]!==old[4]?old[0]:t,val('v'),k,str('date'),t,k===6&&!isOpeningBalance(t)?str('payType'):null,old?.[6]||null,null,old?meta(old):{id:unique()}]
  const card=item[5]===cc&&fresh(),n=item[5]===cc&&$('#times')?val('times'):1,total=Math.round(item[1]*100)
  if(card&&(card.n==='+'||state.cards.some(c=>merchant(c.n)===merchant(card.n)))){$('#notice').textContent='Escolha outro apelido para o cartão.';return}
  if(total<n){$('#notice').textContent='O valor é pequeno demais para esse número de parcelas.';return}
@@ -338,7 +353,7 @@ function entry(k,i=-1,x={},message=''){
  if(item[3]!==longAgo&&item[3].slice(0,7)<monthShift(month,-12)){longAgo=item[3];$('#notice').textContent='Esta data é de '+monthName(longAgo.slice(0,7))+'. Salve novamente só se estiver certa.';return}
  let key=JSON.stringify(item.slice(0,8))
  if(key!==allow&&state.items.some(a=>!group.includes(a)&&near(a,item))){allow=key;$('#notice').textContent='Já existe um lançamento parecido. Salve novamente só se forem compras ou recebimentos diferentes.';return}
- if(!state.labels[k].includes(t))state.labels[k].push(t)
+ if(k===6)addCategory(t);else if(!state.labels[k].includes(t))state.labels[k].push(t)
  if(item[5]===cc&&!parts&&item[0]!==t)remember(item[0],t)
  if(k===5&&old&&old[0]!==old[4])meta(item).originalDescription??=old[0]
  if(card){const loose=looseItems();state.cards.push({id:unique(),...card,archived:false,sample:false});for(const x of loose)x[7]=card.n}

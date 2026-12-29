@@ -4,7 +4,7 @@
 /* cores, letras e cantos da tela de entrada recebida no pacote 7.29.1 */
 *{box-sizing:border-box}body{margin:0;background:#0b1829;color:#122235;font:16px/1.5 system-ui}
 main{width:min(92%,640px);margin:auto;padding:32px 0;text-align:center}
-.logo{width:100px;height:auto;border-radius:20px}
+.logo{width:min(300px,78%);height:auto}
 h1{font:700 34px Georgia;color:#fff3da;margin:14px 0 22px}
 article{background:#faf5e8;border-radius:20px;padding:26px;text-align:left}
 article+article{margin-top:16px}
@@ -31,10 +31,10 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 footer{color:#fff3da;font-size:14px;margin-top:18px}
 @media (min-width:560px){.shots{grid-template-columns:repeat(3,1fr)}}
 </style>
-<main><img class="logo" src="app/identidade.jpeg" alt="" width="100" height="15"><h1>Moeda e Milagre</h1>
+<main><img class="logo" src="app/marca.jpg" alt="" width="990" height="680"><h1>Moeda e Milagre</h1>
 
 <article><h2>Prévia do aplicativo</h2>
-<p>Esta página é uma prévia do aplicativo, para você abrir e conferir. As telas são as do pacote 7.29.1, enviado junto com o Manual de Telas 7.29, já com cinco consertos, um ajuste no botão “Sair” e a tela nova para entrar com e-mail e senha.</p>
+<p>Esta página é uma prévia do aplicativo, para você abrir e conferir. As telas são as do pacote 7.29.1, enviado junto com o Manual de Telas 7.29, já com os consertos e os ajustes pedidos depois.</p>
 <h3 class="first">Como entrar</h3>
 <p>Toque em “Abrir o aplicativo” e digite o e-mail e a senha de um dos dois usuários de exemplo.</p>
 <dl class="users"><dt>Ana, que já tem lançamentos de exemplo</dt><dd>ana@exemplo.test</dd><dt>Marcos, conta nova, para ver o primeiro acesso</dt><dd>marcos@exemplo.test</dd><dt>Senha dos dois</dt><dd>previa2026</dd></dl>
@@ -45,7 +45,7 @@ footer{color:#fff3da;font-size:14px;margin-top:18px}
 </article>
 
 <article id="consertos"><h2>O que foi consertado nas telas</h2>
-<p>Testamos as telas como chegaram, seguindo os testes do manual, e apareceram cinco defeitos. Cada um foi consertado com uma mudança pequena. Fora o que esta página descreve (os cinco consertos, o botão “Sair”, a tela para entrar e as páginas novas de conta), os textos, as cores e as posições das telas continuam iguais.</p>
+<p>Testamos as telas como chegaram, seguindo os testes do manual, e apareceram cinco defeitos. Cada um foi consertado com uma mudança pequena. Os ajustes pedidos depois também já estão no aplicativo desta prévia.</p>
 
 <h3>1. Lançamento repetido nunca era salvo</h3>
 <p>Ao registrar um lançamento igual a outro do mesmo dia (uma receita, por exemplo), o aplicativo avisava “Já existe um lançamento parecido” e não salvava, mesmo que a pessoa tocasse de novo em “Confirmar e salvar”.</p>
@@ -95,11 +95,10 @@ depois:  'state.goal=state.saved=0;state.goalName=\'\';go(10)'</pre></details>
 <article><h2>Telas novas de conta</h2>
 <p>No aplicativo final, cada pessoa vai criar a própria conta. Para entrar, a tela agora pede e-mail e senha no lugar da chave de acesso, com o mesmo visual de antes. As páginas novas seguem esse visual. Nesta prévia, só dá para entrar com os usuários de exemplo; as outras páginas aparecem apenas em imagem. As imagens foram tiradas num teste, com um e-mail inventado. O termo de uso e a política de privacidade, citados na página de criar conta, não fazem parte desta prévia.</p>
 <div class="pair"><figure><a href="img/entrada-antes.jpg"><img src="img/entrada-antes.jpg" alt="Tela de entrada com o campo Chave de acesso pessoal" width="375" height="812" loading="lazy"></a><figcaption>Tela para entrar, antes</figcaption></figure><figure><a href="img/entrada-depois.jpg"><img src="img/entrada-depois.jpg" alt="Tela de entrada com os campos E-mail e Senha e os links Criar minha conta e Esqueci a senha" width="375" height="812" loading="lazy"></a><figcaption>Tela para entrar, depois</figcaption></figure></div>
-<div class="shots"><figure id="criar-conta"><a href="img/criar.jpg"><img src="img/criar.jpg" alt="Página Criar minha conta, com o campo E-mail e o aceite do termo de uso" width="375" height="812" loading="lazy"></a><figcaption>Criar minha conta</figcaption></figure><figure><a href="img/criar-enviado.jpg"><img src="img/criar-enviado.jpg" alt="Página Criar minha conta depois do envio, com o aviso de que o link chega por e-mail" width="375" height="812" loading="lazy"></a><figcaption>Link enviado</figcaption></figure><figure id="esqueci-a-senha"><a href="img/esqueci.jpg"><img src="img/esqueci.jpg" alt="Página Esqueci a senha, com o campo E-mail" width="375" height="812" loading="lazy"></a><figcaption>Esqueci a senha</figcaption></figure><figure><a href="img/senha.jpg"><img src="img/senha.jpg" alt="Página Escolha sua senha, com os campos Senha e Repita a senha" width="375" height="812" loading="lazy"></a><figcaption>Escolha sua senha</figcaption></figure><figure><a href="img/minha-conta.jpg"><img src="img/minha-conta.jpg" alt="Página Minha conta, com Trocar a senha e Excluir a conta" width="375" height="1187" loading="lazy"></a><figcaption>Minha conta</figcaption></figure></div>
-<h3>Um ajuste a mais: o botão “Sair”</h3>
-<p>O botão “Sair”, no alto do aplicativo, estava ilegível, com letra clara sobre fundo claro. Agora dá para ler.</p>
-<div class="pair"><figure><a href="img/sair-antes.jpg"><img src="img/sair-antes.jpg" alt="Cabeçalho do aplicativo com o botão Sair quase invisível" width="375" height="210" loading="lazy"></a><figcaption>Antes</figcaption></figure><figure><a href="img/sair-depois.jpg"><img src="img/sair-depois.jpg" alt="Cabeçalho do aplicativo com o botão Sair legível" width="375" height="210" loading="lazy"></a><figcaption>Depois</figcaption></figure></div>
+<div class="shots"><figure id="criar-conta"><a href="img/criar.jpg"><img src="img/criar.jpg" alt="Página Criar minha conta, com o campo E-mail, o aceite do termo de uso e a autorização para guardar as anotações da Jornada" width="375" height="750" loading="lazy"></a><figcaption>Criar minha conta</figcaption></figure><figure><a href="img/criar-enviado.jpg"><img src="img/criar-enviado.jpg" alt="Página Criar minha conta depois do envio, com o aviso de que o link chega por e-mail" width="375" height="812" loading="lazy"></a><figcaption>Link enviado</figcaption></figure><figure id="esqueci-a-senha"><a href="img/esqueci.jpg"><img src="img/esqueci.jpg" alt="Página Esqueci a senha, com o campo E-mail" width="375" height="812" loading="lazy"></a><figcaption>Esqueci a senha</figcaption></figure><figure><a href="img/senha.jpg"><img src="img/senha.jpg" alt="Página Escolha sua senha, com os campos Senha e Repita a senha" width="375" height="812" loading="lazy"></a><figcaption>Escolha sua senha</figcaption></figure><figure><a href="img/minha-conta.jpg"><img src="img/minha-conta.jpg" alt="Página Minha conta, com Trocar a senha e Excluir a conta" width="375" height="1187" loading="lazy"></a><figcaption>Minha conta</figcaption></figure></div>
+<h3>O botão “Sair”</h3>
+<p>O botão “Sair” saiu do alto das telas. Agora fica no Perfil e pergunta antes de sair.</p>
 </article>
 
-<footer>Prévia para revisão, montada em 26/12/2026. Não é a versão final.</footer>
+<footer>Prévia para revisão, atualizada em 28/12/2026. Não é a versão final.</footer>
 </main></html>

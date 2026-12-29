@@ -146,10 +146,10 @@ function oneCardRule(){
 // As categorias de dívida ficam em state.labels[7], ao lado das de receita (5) e de despesa (6): dá para criar, editar e excluir.
 const debtKinds=['Empréstimo','Financiamento','Carnê ou crediário','Acordo','Parente ou amigo','Imposto','Outra']
 const debtTag=o=>o.kind?esc(o.kind)+' · ':''
-const kindPick=(id,v)=>sel('Categoria',id,(state.labels[7].includes(v)?'':opt('','Sem categoria',''))+opts(state.labels[7],v))
+const kindPick=(id,v)=>sel('Categoria',id,(state.labels[7].includes(v)?'':opt('','Sem categoria',''))+opts(state.labels[7],v)+createCat())
 function newDebt(i=-1){
  if(i>=0)return partsDebt(i)
- modal('Registrar dívida','<form>'+sel('Categoria','cat',opt('','Escolha uma opção','')+opts(state.labels[7],'')+opt('+','Criar categoria…',''),'showCustom()')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div><small>Fatura de cartão não se registra aqui: ela aparece sozinha, com as compras que você anotou em Minhas despesas.</small>'+
+ modal('Registrar dívida','<form>'+sel('Categoria','cat',opt('','Escolha uma opção','')+opts(state.labels[7],'')+createCat(),'showCustom()')+'<div id="otherCat" hidden><label>Nova categoria<input id="custom" maxlength="36" pattern=".*\\S.*"></label></div><small>Fatura de cartão não se registra aqui: ela aparece sozinha, com as compras que você anotou em Minhas despesas.</small>'+
   '<label>Para quem você deve?<input id="on" maxlength="36" placeholder="Ex.: banco, loja, parente"></label>'+
   '<label>Quantas parcelas faltam?<input id="count" type="number" inputmode="numeric" min="1" max="1200" required value="1"></label><small id="chint"></small>'+
   owedFree('Quanto você deve hoje? (R$)','oval')+owedDate('Quando você vai pagar?')+
@@ -243,7 +243,8 @@ function owedDrop(id){const o=owedOf(id);if(o)askDrop(o.n,"owedGone('"+id+"')")}
 function owedGone(id){const o=owedOf(id);if(!o)return go(7);dropDebt(o.n,state.plans.find(d=>d.id===o.closed),o)}
 
 function owedEdit(id){const o=owedOf(id);if(!o)return go(7)
- form('Editar dívida',kindPick('okind',o.kind)+field('Para quem você deve?','on',o.n)+(owedNow(o)?owedDate('Quando você vai pagar?',o.date||'',true):'')+(o.guar?'<label class="check"><input type="checkbox" id="oguar" checked>A dívida é de outra pessoa e eu sou fiador</label>':''),()=>{o.n=str('on');if($('#odue'))o.date=str('odue');if(str('okind'))o.kind=str('okind');if($('#oguar'))o.guar=$('#oguar').checked})}
+ form('Editar dívida',kindPick('okind',o.kind)+field('Para quem você deve?','on',o.n)+(owedNow(o)?owedDate('Quando você vai pagar?',o.date||'',true):'')+(o.guar?'<label class="check"><input type="checkbox" id="oguar" checked>A dívida é de outra pessoa e eu sou fiador</label>':''),()=>{o.n=str('on');if($('#odue'))o.date=str('odue');if(str('okind'))o.kind=str('okind');if($('#oguar'))o.guar=$('#oguar').checked})
+ createKind('okind')}
 // Quitar a dívida parcelada por outro valor: o pagamento fecha todas as parcelas que faltavam.
 function quitPlan(id){
  const d=state.plans.find(x=>x.id===id),left=unpaid().filter(t=>t.d.id===id);if(!d||!left.length)return go(7)
