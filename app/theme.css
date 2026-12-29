@@ -141,6 +141,8 @@ dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{displ
 .sync button::after,.intro button::after,.quick button::after,.receipt button::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);transform:translateY(-50%)}
 .receipt .quick{row-gap:12px}
 .stack{display:grid;gap:8px}.card .stack .wide{margin:0}
+/* tudo gravado: o texto some da tela, o lugar fica (nada pula) e o leitor de tela continua avisando */
+.sync .saved{opacity:0}
 /* menu: cinco seções em negrito, alinhadas à esquerda; o que é de Finanças recuado; onde a pessoa está, em destaque */
 .menuList{display:grid;gap:4px}
 .menuList button{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-height:44px;margin:0;padding:10px 12px;text-align:left;background:none;color:var(--ink);font-size:15px;font-weight:400}

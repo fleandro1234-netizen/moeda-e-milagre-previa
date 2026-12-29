@@ -31,10 +31,10 @@ const remote=(()=>{
  }
  function save(data){
    if(blocked)return
-   if(keep(JSON.stringify(data))){status().textContent='Salvo';return}
+   if(keep(JSON.stringify(data))){status().textContent='Salvo';status().className='saved';return}
    blocked=true
    document.getElementById('saveWarning').hidden=false
-   status().textContent='Pendente'
+   status().textContent='Pendente';status().className=''
    document.getElementById('saveReason').textContent='Não foi possível confirmar o salvamento.'
    document.getElementById('retrySave').hidden=false
  }
