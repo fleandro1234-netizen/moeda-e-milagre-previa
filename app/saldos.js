@@ -15,10 +15,9 @@ const owedDue=m=>round(owedList().filter(o=>owedCounts(o)&&o.date?.startsWith(m)
 const owedSkip=x=>x.auto&&!state.items.some(i=>meta(i).from===x.id)?x.paid||0:0
 const owedPaid=m=>round(owedList().reduce((s,o)=>s+o.log.reduce((t,x)=>x.date.startsWith(m)?t+(x.paid||0)-owedSkip(x):t,0),0))
 const owedMonth=m=>round(owedDue(m)+owedPaid(m))
-const owedNumber=(label,id,v='',hint='')=>input(label,id,v,0)+(hint?'<small>'+hint+'</small>':'')
 const owedDate=(label,v='',must=false)=>'<label>'+label+'<input type="date" id="odue" min="'+(must?today+'" required':'2000-01-01"')+' max="2200-12-31" value="'+esc(v)+'"></label>'
 const owedFree=(label,id)=>'<label>'+label+'<input inputmode="decimal" type="number" min="0" max="9999999" step=".01" id="'+id+'"></label>'
-const owedAll='<label class="check"><input type="checkbox" id="oquit">Com esse pagamento a dívida acabou, mesmo com desconto</label>'
+
 // Toda dívida tem dia para sair do caixa, de hoje em diante. O que já passou é despesa.
 const owedAhead=()=>str('odue')>=today||owedSay('Escolha o dia em que você vai pagar, de hoje em diante. O que já está atrasado você lança direto em Minhas despesas.')
 const owedSay=t=>{$('#oerr').textContent=t}
@@ -183,39 +182,6 @@ function newDebt(i=-1){
   }else owedList().push({id:unique(),k:'aberta',kind,n:name,date:str('odue'),log:[{id:unique(),date:today,v}]})
   state.has=1;go(7)}}
 
-function owedUpdate(id){
- const o=owedOf(id);if(!o)return go(7)
- const body=(o.unknown?owedNumber('Agora eu sei: quanto você deve hoje? (R$)','oval'):row('Você deve',money(owedNow(o)))+owedNumber('Quanto você pagou agora? (R$)','opaid',0)+owedNumber('Quanto a dívida aumentou? Juros, multa ou compra nova (R$)','omore',0)+owedAll)+owedDate('Quando você vai pagar o que falta?',o.date||'')
- modal('Atualizar · '+esc(o.n),'<form>'+body+'<label>Quando foi?<input type="date" id="owhen" required min="1900-01-01" max="'+today+'" value="'+today+'"></label>'+(o.unknown?'':sel('Forma de pagamento','omethod',opts(methods.filter(m=>m!==cc),'Pix')))+'<div id="ocalc"></div><p id="oerr" role="alert"></p>'+btn('Salvar','','gold wide')+'</form>')
- const f=$('dialog form'),first=$('#oval')||$('#opaid')
- let allow=''
- // o que muda no saldo e o que entra em Despesas, a partir do que está escrito na janela
- const step=()=>{const paid=$('#opaid')?val('opaid'):0,more=$('#omore')?val('omore'):0;return {paid,more,v:$('#oval')?val('oval'):$('#oquit').checked?0:round(owedNow(o)+more-paid)}}
- f.oninput=()=>{
-  owedSay('')
-  if(!first.value)return $('#ocalc').innerHTML=''
-  const s=step()
-  $('#ocalc').innerHTML=row('Vai ficar devendo',money(Math.max(0,s.v)))+(o.unknown?'':row('Entra em Despesas',money(s.paid)))
- }
- f.onsubmit=e=>{e.preventDefault()
-  const s=step(),d=str('owhen'),cat=debtCategory()
-  if($('#oquit')?.checked&&!s.paid)return owedSay('Digite quanto você pagou.')
-  if(s.v<0)return owedSay('O pagamento ficou maior que a dívida. Confira os números.')
-  if(o.unknown&&s.v<=0)return owedSay('Digite quanto você deve.')
-  if(!o.unknown&&!s.paid&&!s.more&&str('odue')===(o.date||''))return owedSay('Digite quanto você pagou ou quanto a dívida aumentou.')
-  if(d<owedLast(o).date&&allow!==d){allow=d;return owedSay('Essa data é anterior à última atualização, de '+isoDay(owedLast(o).date)+'. Salve de novo se o pagamento foi mesmo nesse dia.')}
-  if(s.v>0&&!owedAhead())return
-  const line={id:unique(),date:d,v:s.v,paid:s.paid,more:s.more,was:{date:o.date||null,unknown:!!o.unknown}}
-  if(s.paid>0){
-   const x=['Pagamento · '+o.n,s.paid,6,d,cat,str('omethod')||'Pix',null,null,{id:unique(),from:line.id}],key=JSON.stringify(x.slice(0,8))
-   if(key!==allow&&state.items.some(a=>near(a,x))){allow=key;return owedSay('Já existe uma despesa parecida em Despesas. Salve de novo só se for outro pagamento.')}
-   state.items.push(x)
-  }
-  delete o.unknown
-  if(s.v>0)o.date=str('odue');else delete o.date
-  o.log.push(line)
-  go(7)}}
-
 function owedUndo(id){modal('Desfazer a última anotação?',msg('O saldo volta ao que era antes. A despesa que essa anotação criou sai do histórico.')+wide('Desfazer anotação',"owedBack('"+id+"')"))}
 function owedBack(id){
  const o=owedOf(id);if(!o||o.log.length<2)return go(7)
@@ -226,37 +192,40 @@ function owedBack(id){
   if(was.date)o.date=was.date;else delete o.date
   if(was.unknown)o.unknown=true
  })}
-// Trocar por parcelas: o saldo sai daqui e o acordo entra como dívida parcelada.
-function owedDeal(id){
- const o=owedOf(id);if(!o)return go(7)
- partsDebt(-1,o.n.slice(0,27)+' · acordo',d=>{o.closed=d.id})}
-function owedBroken(id){
- const o=owedOf(id);if(!o)return go(7)
- form('O acordo foi quebrado',msg('As parcelas que faltavam saem da lista. O que você já pagou continua em Despesas.')+owedNumber('Quanto você deve agora? (R$)','oval')+owedDate('Quando você vai pagar?','',true),()=>{
-  const plan=state.plans.find(d=>d.id===o.closed)
-  binSave(o.n,()=>{
-   if(plan){state.plans=state.plans.filter(d=>d!==plan);state.items.forEach(x=>{if(x[6]?.startsWith(plan.id+'-')){x[6]=null;Object.assign(meta(x),{settled:true,debt:o.id})}})}
-   o.log.push({id:unique(),date:today,v:val('oval'),paid:0,more:0,deal:true})
-   delete o.closed;o.date=str('odue')
-  })})}
 function owedDrop(id){const o=owedOf(id);if(o)askDrop(o.n,"owedGone('"+id+"')")}
 function owedGone(id){const o=owedOf(id);if(!o)return go(7);dropDebt(o.n,state.plans.find(d=>d.id===o.closed),o)}
 
+// O valor corrigido vira uma anotação sem pagamento: não mexe em Despesas e se desfaz pelo histórico.
 function owedEdit(id){const o=owedOf(id);if(!o)return go(7)
- form('Editar dívida',kindPick('okind',o.kind)+field('Para quem você deve?','on',o.n)+(owedNow(o)?owedDate('Quando você vai pagar?',o.date||'',true):'')+(o.guar?'<label class="check"><input type="checkbox" id="oguar" checked>A dívida é de outra pessoa e eu sou fiador</label>':''),()=>{o.n=str('on');if($('#odue'))o.date=str('odue');if(str('okind'))o.kind=str('okind');if($('#oguar'))o.guar=$('#oguar').checked})
+ const now=owedNow(o),due=now||o.unknown
+ form('Editar dívida',kindPick('okind',o.kind)+field('Para quem você deve?','on',o.n)+(due?input('Quanto você deve hoje? (R$)','oval',now||'',.01)+owedDate('Quando você vai pagar?',o.date||'',true):'')+(o.guar?'<label class="check"><input type="checkbox" id="oguar" checked>A dívida é de outra pessoa e eu sou fiador</label>':''),()=>{
+  o.n=str('on');if(str('okind'))o.kind=str('okind');if($('#oguar'))o.guar=$('#oguar').checked
+  if(!due)return
+  if(val('oval')!==now){o.log.push({id:unique(),date:today,v:val('oval'),paid:0,more:0,was:{date:o.date||null,unknown:!!o.unknown}});delete o.unknown}
+  o.date=str('odue')})
  createKind('okind')}
-// Quitar a dívida parcelada por outro valor: o pagamento fecha todas as parcelas que faltavam.
+// Quitar: a pessoa diz quanto pagou e a dívida acaba, mesmo com desconto. `make` monta a despesa e `done` fecha a dívida.
+function quitForm(top,total,make,done){
+ modal('Quitar o que falta',top+'<form>'+input('Quanto você pagou para quitar? (R$)','paidNow','',.01)+'<label>Pago em<input type="date" id="when" required min="1900-01-01" max="'+today+'" value="'+today+'"></label>'+sel('Forma de pagamento','method',opts(methods.filter(m=>m!==cc),'Pix'))+'<div id="ocalc"></div><p id="oerr" role="alert"></p>'+btn('Quitar dívida','','gold wide')+'</form>')
+ const f=$('dialog form')
+ let allow=''
+ f.oninput=()=>{owedSay('');const gap=round(total-val('paidNow'));$('#ocalc').innerHTML=total&&str('paidNow')?row(gap<0?'Pagou a mais':'Você economizou',money(Math.abs(gap))):''}
+ f.onsubmit=e=>{e.preventDefault()
+  const x=make(val('paidNow'),str('when'),str('method')),key=JSON.stringify(x.slice(0,8))
+  if(key!==allow&&state.items.some(a=>!a[6]&&near(a,x))){allow=key;return owedSay('Já existe uma despesa parecida em Despesas. Salve de novo só se for outro pagamento.')}
+  state.items.push(x);done(x);go(7)}}
+// Dívida parcelada: o pagamento fecha todas as parcelas que faltavam.
 function quitPlan(id){
  const d=state.plans.find(x=>x.id===id),left=unpaid().filter(t=>t.d.id===id);if(!d||!left.length)return go(7)
  const total=totalDue(left)
- modal('Quitar o que falta',row('Faltam '+left.length+' parcelas',money(total))+'<form>'+input('Quanto você pagou para quitar? (R$)','paidNow','',.01)+'<label>Pago em<input type="date" id="when" required min="1900-01-01" max="'+today+'" value="'+today+'"></label>'+sel('Forma de pagamento','method',opts(methods.filter(m=>m!==cc),'Pix'))+'<div id="ocalc"></div><p id="oerr" role="alert"></p>'+btn('Quitar dívida','','gold wide')+'</form>')
- const f=$('dialog form')
- let allow=''
- f.oninput=()=>{owedSay('');const gap=round(total-val('paidNow'));$('#ocalc').innerHTML=str('paidNow')?row(gap<0?'Pagou a mais':'Você economizou',money(Math.abs(gap))):''}
- f.onsubmit=e=>{e.preventDefault()
-  const x=['Quitação · '+d.n,val('paidNow'),6,str('when'),d.cat,str('method'),left[0].key,null,{id:unique()}],key=JSON.stringify(x.slice(0,8))
-  if(key!==allow&&state.items.some(a=>!a[6]&&near(a,x))){allow=key;return owedSay('Já existe uma despesa parecida em Despesas. Salve de novo só se for outro pagamento.')}
-  state.items.push(x);d.quit=left[0].key;go(7)}}
+ quitForm(row('Faltam '+left.length+' parcelas',money(total)),total,(v,date,method)=>['Quitação · '+d.n,v,6,date,d.cat,method,left[0].key,null,{id:unique()}],()=>{d.quit=left[0].key})}
+// Dívida sem parcelas: o pagamento vira a última anotação dela.
+function owedQuit(id){
+ const o=owedOf(id);if(!o||o.closed||!o.unknown&&!owedNow(o))return go(7)
+ const line=unique()
+ quitForm(o.unknown?'':row('Você deve',money(owedNow(o))),owedNow(o),(v,date,method)=>['Pagamento · '+o.n,v,6,date,debtCategory(),method,null,null,{id:unique(),from:line}],x=>{
+  o.log.push({id:line,date:x[3],v:0,paid:x[1],more:0,was:{date:o.date||null,unknown:!!o.unknown}})
+  delete o.unknown;delete o.date})}
 
 // No dia do vencimento a parcela entra sozinha em Despesas, qualquer que seja a categoria da dívida, e sai do que falta pagar.
 // Nada espera confirmação: o que já venceu nunca fica em Dívidas. `auto` é o próximo dia a conferir: cada vencimento passa por aqui uma vez só,
@@ -287,11 +256,11 @@ function owedCards(){
  return owedList().map(o=>{
   const v=owedNow(o),plan=o.closed&&state.plans.some(d=>d.id===o.closed)
   const gone=round(o.log.reduce((s,x)=>s+owedSkip(x),0)),paid=round(o.log.reduce((s,x)=>s+(x.paid||0),0)-gone),q="('"+o.id+"')"
-  if(o.closed)return card(tag(plan?'Agora em parcelas':'Sem acordo')+head(esc(o.n))+'<p>'+(plan?'Acompanhe pelas parcelas do acordo.':'O cadastro das parcelas foi excluído. Se você ainda deve, toque abaixo.')+'</p>'+debtTools(small(plan?'O acordo foi quebrado':'Ainda devo','owedBroken'+q),small('Excluir','owedDrop'+q)))
+  if(o.closed)return card(tag(plan?'Agora em parcelas':'Sem acordo')+head(esc(o.n))+'<p>'+(plan?'Acompanhe pelas parcelas do acordo.':'O cadastro das parcelas foi excluído. Se você ainda deve, registre a dívida de novo.')+'</p>'+debtTools(small('Excluir','owedDrop'+q)))
   return card(tag(o.unknown?'Valor ainda não informado':o.guar?'Você é fiador':v===0?gone?'Saiu das dívidas':'Quitada':esc(o.kind||'Sem parcela certa'))+head(esc(o.n))+
-   (o.unknown?'<p>Peça o valor por escrito e anote aqui.</p>':'<div class="row"><span>'+(o.guar?'Não soma no seu total':'Você deve')+'</span><b>'+money(v)+'</b></div>')+
+   (o.unknown?'<p>Toque em Editar quando souber o valor.</p>':'<div class="row"><span>'+(o.guar?'Não soma no seu total':'Você deve')+'</span><b>'+money(v)+'</b></div>')+
    (o.date&&(v||o.unknown)?row('Vence em',isoDay(o.date)):v&&!o.guar?'<p>Toque em Editar e escolha o dia do pagamento, para ela entrar em Minhas despesas.</p>':'')+
    (paid?row('Já pago',money(paid)):'')+row('Última atualização',isoDay(o.log.map(x=>x.date).sort().at(-1)))+
    (o.log.length>1?'<details><summary>Ver histórico</summary>'+o.log.map(x=>row(isoDay(x.date),money(x.v))).join('')+(owedLast(o).auto?'':owedLast(o).deal?'<small>Para voltar ao acordo, restaure pela Lixeira.</small>':btn('Desfazer a última anotação','owedUndo'+q,'link'))+'</details>':'')+
-   btn(o.unknown?'Já sei o valor':'Atualizar ou pagar','owedUpdate'+q,'dark')+debtTools(v>0?small('Fiz um acordo em parcelas','owedDeal'+q):'',small('Editar','owedEdit'+q),small('Excluir','owedDrop'+q)))
+   debtTools(small('Editar','owedEdit'+q),v>0||o.unknown?small('Quitar','owedQuit'+q):'',small('Excluir','owedDrop'+q)))
  }).join('')}

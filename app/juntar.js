@@ -307,6 +307,9 @@ function joinAccounts(base,mine,theirs){
     else if(both(q.l.id)&&!both(p.l.id))put(x.shift())
     else put(q.l.date<p.l.date||q.l.date===p.l.date&&p.l.auto&&!q.l.auto?y.shift():x.shift())
    }}
+  // valor corrigido em um aparelho, sem saber que o outro já tinha quitado: a quitação vem por último, e a dívida não reabre
+  {const fresh=e=>!had.has(e.l.id)&&!e.l.auto&&!e.l.deal,at=rows.findIndex(e=>fresh(e)&&e.l.paid&&e.l.v===0),late=at<0?[]:rows.slice(at+1).filter(e=>fresh(e)&&!e.l.paid&&!e.l.more)
+   if(late.length){rows=rows.filter(e=>!late.includes(e));rows.splice(at,0,...late)}}
   // o vencimento que entrou sozinho paga só o que ainda faltava: desconta o que a pessoa já tinha pago no outro aparelho
   for(;;){
    let v=o.log[0].v,over=0
