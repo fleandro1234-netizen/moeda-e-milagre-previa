@@ -158,3 +158,9 @@ dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{displ
 .course:disabled{opacity:.62;cursor:default}
 /* leitor de QR code e código de barras */
 .scan{background:#ede5d6;color:var(--ink);margin:0 0 10px}#reader video{display:block;width:100%;max-height:52vh;object-fit:cover;border-radius:12px;background:#0b1727}#reader video[hidden]{display:none}#reader .photo{display:block;position:relative;text-align:center;font-weight:600;background:#ede5d6;border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}#reader .photo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#reader .photo:focus-within{outline:3px solid #b8862f}#codeNote:empty{display:none}
+/* vídeos de ajuda: o "?" discreto no alto */
+header .ask{flex:none;width:44px;height:44px;padding:0;justify-content:center;font:700 16px system-ui;background:radial-gradient(circle,transparent 13px,currentColor 13.5px,currentColor 14.5px,transparent 15px)}header .ask+button{flex:none}
+@media(max-width:850px){header .ask{margin-left:auto}}
+@media(max-width:374px){header{gap:0}header .ask+button{padding:12px 9px;margin-right:-10px}}@media(min-width:280px) and (max-width:339px){.brand{font-size:18px}}@media(min-width:280px) and (max-width:319px){.brand{font-size:15px}.brand i{width:45px;height:50px;background-position:-10px center}}@media(max-width:279px){header .ask+button{margin-right:-8px}header .brand{font-size:14px;gap:4px}.brand i{width:30px;height:33px;background-position:-7px center}}
+@media(min-width:851px) and (max-width:959px){.brand{font-size:19px}.brand i{width:58px;height:63px;background-position:-13px center}header .ask{width:36px}header .ask+button{padding:12px 9px;margin-right:-10px}}
+.films .here{background:#ede5d6}.film{display:block;width:auto;max-width:100%;height:min(66vh,640px);max-height:none;aspect-ratio:9/16;margin:0 auto 10px;border-radius:12px;background:#0b1727}
