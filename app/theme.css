@@ -151,7 +151,6 @@ dialog label[hidden],#billName[hidden],#openingHint[hidden],button[hidden]{displ
 .menuSub{display:grid;margin:0 0 6px 23px;padding-left:15px;border-left:2px solid #c89a48}
 .menuList button:hover,.menuList [aria-current]{background:#ede5d6;color:var(--ink)}
 .menuList [aria-current]{font-weight:700}
-.padlock{width:18px;height:18px;flex:none;vertical-align:-3px;margin-right:6px}
 .whole{white-space:nowrap}
 /* Adicionar e Cancelar, ao dividir, iguais aos botões de cada despesa */
 #partEditor .quick{gap:5px}#partEditor .quick .link{flex:initial;background:#ede5d6;padding:7px 10px}
@@ -164,6 +163,8 @@ header .ask{flex:none;width:44px;height:44px;padding:0;justify-content:center;fo
 @media(max-width:374px){header{gap:0}header .ask+button{padding:12px 9px;margin-right:-10px}}@media(min-width:280px) and (max-width:339px){.brand{font-size:18px}}@media(min-width:280px) and (max-width:319px){.brand{font-size:15px}.brand i{width:45px;height:50px;background-position:-10px center}}@media(max-width:279px){header .ask+button{margin-right:-8px}header .brand{font-size:14px;gap:4px}.brand i{width:30px;height:33px;background-position:-7px center}}
 @media(min-width:851px) and (max-width:959px){.brand{font-size:19px}.brand i{width:58px;height:63px;background-position:-13px center}header .ask{width:36px}header .ask+button{padding:12px 9px;margin-right:-10px}}
 .films .here{background:#ede5d6}.film{display:block;width:auto;max-width:100%;height:min(66vh,640px);max-height:none;aspect-ratio:9/16;margin:0 auto 10px;border-radius:12px;background:#0b1727}
+/* Jornada: o nome do princípio e, embaixo, o título do capítulo */
+summary .principle{display:inline-block;vertical-align:top;width:calc(100% - 44px)}.principle small{display:block;font-weight:400;font-size:14px;color:#556273;margin-top:2px;line-height:1.35}
 /* certificado e medalhas da Jornada */
 svg.medal.medal{display:block;width:100%;height:auto;max-width:104px;margin:0 auto}.card>svg.medal.medal{max-width:132px;margin:14px auto 4px}
 .medalLevel{font:700 15px system-ui;margin:20px 0 8px}.medals{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}

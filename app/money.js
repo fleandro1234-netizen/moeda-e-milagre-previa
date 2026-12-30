@@ -26,6 +26,7 @@ function init7(){
  oneCardRule()
  dropOther()
  state.journey??={course:personal?0:1,done:tasks.slice(0,state.day).map((_,i)=>7+i),awards:[],notes:{}}
+ state.journey=renewJourney(state.journey)
 }
 // As cinco seções em destaque; o que faz parte de Finanças fica recuado abaixo dela.
 function menu(){

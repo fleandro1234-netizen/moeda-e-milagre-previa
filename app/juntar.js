@@ -418,11 +418,13 @@ function joinAccounts(base,mine,theirs){
  }
 
  // Jornada: missão concluída em qualquer um dos dois está concluída.
- {const [b,m,t]=[base.journey||{},mine.journey,theirs.journey]
+ {const [b,m,t]=[renewJourney(base.journey)||{},renewJourney(mine.journey),renewJourney(theirs.journey)]
   if(m&&t){
    const done=new Set(texts(b.done,m.done,t.done))
    doc.journey={...t,course:single(b.course,m.course,t.course),done:[...done],awards:loose(b.awards,m.awards,t.awards,a=>a.course),notes:dict(b.notes,m.notes,t.notes,'sua atividade da Jornada')}
    if(m.drafts||t.drafts)doc.journey.drafts=dict(b.drafts,m.drafts,t.drafts,'sua atividade da Jornada')
+   // o que a pessoa escreveu na Jornada antiga nunca se perde
+   if(m.before||t.before)doc.journey.before={...m.before,...t.before,notes:dict(b.before?.notes,m.before?.notes,t.before?.notes,'sua atividade da Jornada')}
   }else if(m||t)doc.journey=m||t}
 
  // Reservas. Mudar o saldo substitui; distribuir tira de um lado e põe no outro, e aí o que vale é a diferença.
