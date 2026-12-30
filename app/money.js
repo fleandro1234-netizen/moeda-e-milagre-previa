@@ -31,7 +31,7 @@ function init7(){
 function menu(){
  if(!state.name)return
  const line=(i,c,pic)=>'<button class="link '+c+'"'+(i===page?' aria-current="page"':'')+' onclick="go('+i+')">'+(pic==null?'':icon(pic))+'<span>'+names[i]+'</span></button>'
- modal('Menu','<div class="menuList">'+[0,1,2,3,4].map(i=>line(i,'menuMain',i)+(i===1?'<div class="menuSub">'+[5,6,7,8,10,13,15].map(n=>line(n,'')).join('')+'</div>':'')).join('')+'</div>')
+ modal('Menu','<div class="menuList">'+[0,1,2,3,4].map(i=>line(i,'menuMain',i)+(i===1?'<div class="menuSub">'+[5,6,7,8,13,15].map(n=>line(n,'')).join('')+'</div>':'')).join('')+'</div>')
 }
 function leave(){modal('Sair da sua conta?','<p>Para entrar de novo, use o seu <span class="whole">e-mail</span> e a sua senha.</p><div class="quick">'+btn('Cancelar','dialog.close()')+btn('Sair','remote.logout()','dark')+'</div>')}
 function profile(){return '<div class="grid">'+card(head(esc(state.name))+tag(personal?'Área pessoal':'Demonstração')+actions(btn('Editar nome','rename()'))+'<div class="stack">'+wide('Baixar meus dados','remote.download()')+(remote.account?wide('Minha conta','remote.account()'):'')+btn('Sair','leave()','wide')+'</div>')+card(head('Organização')+[13,15,2].map(i=>btn(names[i]+' →','go('+i+')','wide link')).join('') )+'</div>'}
@@ -78,8 +78,6 @@ function dropDebt(title,d,o){binSave(title,()=>{
 function editPlan(id){let d=state.plans.find(x=>x.id===id),paid=schedule().filter(t=>t.d===d&&t.paid!=null),gone=d.card?0:Array.from({length:d.count},(_,j)=>plusMonths(d.date,j)).filter(s=>s<(d.auto||'')).length,min=Math.max(1,gone,...paid.map(t=>t.j+1))
  form('Editar dívida',kindPick('pkind',d.kind)+field('Nome da dívida','pn',d.n)+input('Valor das parcelas em aberto','pv',d.p,.01)+'<label>Quantidade total cadastrada<input id="pc" required type="number" min="'+min+'" max="1200" value="'+d.count+'"></label><label>Primeiro vencimento do cadastro<input required id="pd" type="date" min="'+(gone||paid.length?'1900-01-01':today)+'" max="2200-12-31" value="'+d.date+'" '+(gone||paid.length?'disabled':'')+'></label><p>As parcelas que já entraram em Despesas não mudam.</p>',()=>{if(d.date!==str('pd'))delete d.anchor;if(str('pkind'))d.kind=str('pkind');Object.assign(d,{n:str('pn'),p:val('pv'),date:str('pd'),count:val('pc')})})
  createKind('pkind')}
-function editGoal(){form('Meu sonho',field('Nome da meta','goalName',state.goalName||'Meu próximo sonho')+input('Meta em reais','g',state.goal,1)+input('Valor já guardado','s',state.saved),()=>{state.goalName=str('goalName');state.goal=val('g');state.saved=val('s')})}
-function deleteGoal(){modal('Excluir meta?',msg('Os lançamentos não serão alterados. A meta será apagada definitivamente.')+wide('Excluir meta','state.goal=state.saved=0;state.goalName=\'\';go(10)'))}
 let labelKind=6
 function toolsBar(k){
  const labels=small('Categorias','labelKind='+k+';go(13)')

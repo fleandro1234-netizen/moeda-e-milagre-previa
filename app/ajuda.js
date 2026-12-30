@@ -1,6 +1,6 @@
 // Vídeos de ajuda: um "?" no alto de todas as telas. Só abre quando a pessoa toca; o vídeo da tela em que ela está vem primeiro.
-const films=['Criar a sua conta','Anotar o que entra e o que sai','Cartão de crédito','O que você deve','Planejar os próximos meses','Reservas e sonhos','A Jornada','Corrigir erros e cuidar da conta','Ler o código da conta','Para que serve o Moeda e Milagre','Descobrir para onde o dinheiro vai','Decidir antes de o mês apertar']
-const filmOf={0:10,1:11,2:7,4:8,5:2,6:2,7:4,8:5,9:6,10:6,11:12,12:3,13:2,15:8}
+const films=['Criar a sua conta','Anotar o que entra e o que sai','Cartão de crédito','O que você deve','Planejar os próximos meses','Minhas reservas','A Jornada','Corrigir erros e cuidar da conta','Ler o código da conta','Para que serve o Moeda e Milagre','Descobrir para onde o dinheiro vai','Decidir antes de o mês apertar']
+const filmOf={0:10,1:11,2:7,4:8,5:2,6:2,7:4,8:5,9:6,11:12,12:3,13:2,15:8}
 const playIcon='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
 function filmList(){
  const line=(n,c)=>'<button type="button" class="link '+c+'" onclick="film('+n+')">'+playIcon+'<span>'+films[n-1]+'</span></button>',here=filmOf[page]

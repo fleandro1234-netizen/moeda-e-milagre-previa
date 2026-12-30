@@ -30,13 +30,14 @@ function bootMessage(){
 }
 
 
-const names=['Início','Finanças','Jornada','Aprender','Perfil','Minhas receitas','Minhas despesas','Minhas dívidas','Planejamento','Minhas reservas','Meus sonhos','Posso comprar?','Meus cartões']
+const names=['Início','Finanças','Jornada','Aprender','Perfil','Minhas receitas','Minhas despesas','Minhas dívidas','Planejamento','Minhas reservas',null,'Posso comprar?','Meus cartões']
 const field=(t,id,v='')=>'<label>'+t+'<input required maxlength="36" pattern=".*\\S.*" title="Escreva pelo menos uma letra." id="'+id+'" value="'+esc(v)+'"></label>',note=personal?'':'<p class="muted">Demonstração com valores fictícios.</p>',tiles=()=>'<div class="two financeTiles">'+[[5,inc,8],[6,exp,7],[7,openTotal(),14],[12,cardMonthTotal(cardStart(),true),9],[8,forecastResult(month),10],[9,state.res,11]].map(([p,v,i])=>btn('<span>'+names[p]+'<em>'+money(v)+'</em></span>',p===12?'openCards()':'go('+p+')','tile',i)).join('')+'</div>'
 let previousView=null
 // Uma frase no alto das duas telas que mais se confundem, e o aviso de para onde foi a compra no cartão.
 const pageHint={6:'O dinheiro que sai do seu bolso, mês a mês.',7:'Tudo o que você ainda precisa pagar.'}
 let savedNote='',nextNote='',joinNote=[]
-function go(n,back){savedNote=nextNote;nextNote='';if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');if(n!==page){openLists={};seen=null}dialog.close();document.body.classList.toggle("learning",n===2);page=n;postDue();save();render();scrollTo(0,0)}
+// Meus sonhos (tela 10) saiu do aplicativo: quem chegar por um caminho antigo vai para o Planejamento
+function go(n,back){if(n===10)n=8;savedNote=nextNote;nextNote='';if(n===13&&page!==13&&!back)previousView=[page,window.scrollY];if(n!==page&&!back)history.pushState({p:n},'');if(n!==page){openLists={};seen=null}dialog.close();document.body.classList.toggle("learning",n===2);page=n;postDue();save();render();scrollTo(0,0)}
 // O voltar do celular ou do navegador leva à tela anterior do aplicativo. Ao abrir ou recarregar, a primeira é o Início.
 history.replaceState({p:0},'')
 addEventListener('popstate',e=>{if(e.state)go(e.state.p,true)})
@@ -66,9 +67,8 @@ if(page===12)return cardsPage();if(page===8)return planPage();return otherPages(
 }
 function otherPages(){
 if(page===11)return purchase()
-if(page===9)return reservesPage()
-let g=state.goal,s=state.saved
-return card(head(esc(state.goalName||'Meu próximo sonho'))+'<p>Acompanhe seu objetivo separadamente do saldo.</p>'+row('Guardado',money(s))+row('Objetivo',money(g))+(g?(state.hide?'':'<progress value="'+s+'" max="'+g+'"></progress>')+row('Falta',money(Math.max(0,g-s)))+(s>=g?'Parabéns, '+esc(state.name)+'! Meta alcançada.':''):'')+btn('Editar meta','editGoal()','dark')+(g?btn('Excluir meta','deleteGoal()','link'):''))}
+return reservesPage()
+}
 let balancePeriod='last3',balanceSelection=''
 function accountMonths(){
  const data=new Map()

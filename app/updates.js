@@ -1,6 +1,6 @@
 function pageControls(){
  const close=page===13?'<button class="backX" aria-label="Voltar à página anterior" onclick="closeTools()">×</button>':''
- const visible=[0,1,5,6,7,8,9,10,11,12,15].includes(page)
+ const visible=[0,1,5,6,7,8,9,11,12,15].includes(page)
  return '<div class="pageTools">'+(visible?btn(state.hide?'Mostrar':'Ocultar','state.hide=!state.hide;save();render()','',5):'')+close+'</div>'
 }
 function closeTools(){const [from,y]=previousView||[1,0];go(from);scrollTo(0,y)}
