@@ -99,12 +99,15 @@ async function finishMission(n){
  const answer=$('#reflection')?.value.trim()
  if(!hasActivity(answer))return
  if(d===c[1]-1&&$('#quizResult')?.dataset.pass!=='yes')return
+ const whole=certified()
  j.notes[n]=answer
  if(j.drafts)delete j.drafts[n]
  j.done.push(n)
  if(j.course===1)state.day=progressFor(c)
  if(progressFor(c)===c[1])j.awards.push({course:j.course,date:today})
  go(2)
+ // a Jornada acabou de se completar pela primeira vez: o certificado abre sozinho
+ if(!whole&&certified())medals('Você concluiu a Jornada!')
 }
 function repeatCourse(){modal('Repetir jornada?',msg('O progresso desta etapa reinicia. Medalhas e anotações continuam no perfil.')+wide('Recomeçar etapa','restartStep()'))}
 function restartStep(){let j=state.journey,c=courses[j.course];j.done=j.done.filter(n=>n<c.start||n>=c.start+c[1]);go(2)}

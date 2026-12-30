@@ -99,3 +99,10 @@ async function certPrint(){
 function certClear(){$('#sheet')?.remove();document.body.classList.remove('printing')}
 dialog.addEventListener('close',()=>{if(!dialog.open)certClear()})
 const certHtml=()=>'<div class="cert" id="cert"><p class="muted" role="status">Preparando o seu certificado…</p></div><div class="certDo">'+actions(btn('Salvar imagem','certSave()','gold'),btn('Imprimir','certPrint()')).replaceAll('<button','<button disabled')+'</div>'
+// Enquanto faltam missões: o desenho apagado, sem o nome da pessoa e sem botões, só para mostrar o que vem no fim
+const certSoonHtml=()=>'<figure class="certSoon"><div id="certSoon" aria-hidden="true"></div><figcaption>Conclua as 365 missões para receber o seu certificado.<small>'+state.journey.done.length+' de 365 missões</small></figcaption></figure>'
+async function certSoon(){
+ const place=$('#certSoon')
+ // sem o desenho, a frase continua valendo sozinha
+ try{const logo=await certLoad();if(place.isConnected)place.replaceChildren(certDraw(logo,'Seu nome','',false,4))}catch{}
+}

@@ -42,11 +42,11 @@ function medal(i,won=true){
   +(won?'<circle cx="60" cy="60" r="40" fill="#0b1829"/><circle cx="60" cy="60" r="44" fill="none" stroke="#0b1829" stroke-opacity=".45" stroke-width="1.600" stroke-dasharray=".1 4.219" stroke-linecap="round"/>':'')
   +'<g transform="translate(60 60) scale(1.480) translate(-24 -24)" fill="none" stroke="'+k[2]+'" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">'+medalArt[i].replaceAll('class="f"','fill="'+k[2]+'"')+'</g></svg>'
 }
-// Conquistas: o certificado, quando a Jornada está completa, e as quinze medalhas, com as que faltam só no contorno.
-function medals(){
+// Conquistas: o certificado (apagado enquanto a Jornada não acaba) e as quinze medalhas, com as que faltam só no contorno.
+function medals(title='Minhas conquistas'){
  const j=state.journey,full=certified()
- modal('Minhas conquistas',(full?certHtml():'')+(j.awards.length?'':'<p>Conclua uma etapa da Jornada para ganhar sua primeira medalha.</p>')
+ modal(title,(full?certHtml():certSoonHtml())+(j.awards.length?'':'<p>Conclua uma etapa da Jornada para ganhar sua primeira medalha.</p>')
   +levels.map((l,k)=>'<h3 class="medalLevel">Nível '+(k+1)+' · '+l+'</h3><ul class="medals">'+courses.slice(k*3,k*3+3).map((c,h)=>{const i=k*3+h,won=passed(i),date=firstAward(i);return '<li'+(won?'':' class="off"')+'>'+medal(i,won)+'<b>'+esc(c[0])+'</b><small>'+(won?(date?isoDay(date):'Concluída'):progressFor(c)+' de '+c[1]+' missões')+'</small></li>'}).join('')+'</ul>').join('')
   +'<details><summary>Minhas anotações</summary>'+Object.entries(j.notes).filter(([,v])=>v).map(([i,v])=>'<p>Dia '+(+i+1)+' · '+esc(v)+'</p>').join('')+'</details>')
- if(full)certShow()
+ full?certShow():certSoon()
 }
